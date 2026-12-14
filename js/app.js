@@ -13,6 +13,7 @@ import { creerJeu } from './jeux.js';
 import { phraseFixe } from './phrase.js';
 import { mascot, setMood, sonner, rangEtoiles, boutonIcone, icone, openOverlay, confetti, bravo } from './ui.js';
 import { voiceButton, stopVoice, warmVoice, withTitle } from './voice.js';
+import { lectureSuivie } from './lecture.js';
 import { construireAtelier, colorierAtelier } from './atelier.js';
 import { ouvrirReglages } from './reglages.js';
 import { COURS } from './cours.js';
@@ -132,17 +133,26 @@ function ecranAccueil() {
 
 function ecranCours(chemin) {
   const L = COURS[chemin.id];
+  // les blocs que la lecture suivie connaît : p1, p2… (points), ex1, ex2… (exemples), astuce
+  const points = L.points.map((p) => h('li', null, rich(nbsp(p))));
+  const exemples = L.exemples.map((e) => phraseFixe(e));
+  const astuce = h('span', null, rich(nbsp(L.astuce)));
+  const suivre = L.lecture && (() => lectureSuivie({
+    ...Object.fromEntries(points.map((li, i) => [`p${i + 1}`, li])),
+    ...Object.fromEntries(exemples.map((e, i) => [`ex${i + 1}`, e])),
+    astuce,
+  }, L.lecture));
   montrer(L.titre, `cours theme-${chemin.cat}`,
     h('header', { class: 'barre' }, boutonIcone('retour', "Retour à l'accueil", () => aller('#/')), h('span'), h('span')),
     h('main', { class: 'carte-lecon', 'data-ajuste': 27 },
       h('div', { class: 'lecon-tete' },
         mascot('happy', 'petite'),
         h('h1', null, h('span', { class: 'souligne' }, L.titre)),
-        voiceButton(() => withTitle(L.titre, [...L.points, `Exemple : ${L.exemples.join(' ')}`, L.astuce]), undefined, L.audio)),
-      h('ul', { class: 'lecon-points' }, L.points.map((p) => h('li', null, rich(nbsp(p))))),
+        voiceButton(() => withTitle(L.titre, [...L.points, `Exemple : ${L.exemples.join(' ')}`, L.astuce]), undefined, L.audio, suivre)),
+      h('ul', { class: 'lecon-points' }, points),
       h('div', { class: 'lecon-bas' },
-        h('div', { class: 'exemple' }, L.exemples.map((e) => phraseFixe(e))),
-        h('p', { class: 'astuce' }, h('span', { 'aria-hidden': 'true' }, '💡'), h('span', null, rich(nbsp(L.astuce)))))),
+        h('div', { class: 'exemple' }, exemples),
+        h('p', { class: 'astuce' }, h('span', { 'aria-hidden': 'true' }, '💡'), astuce))),
     h('footer', { class: 'pied' }, h('button', { class: 'bouton vert geant', type: 'button', onclick: () => aller(`#/${chemin.id}/chemin`) }, 'Jouer !')));
 }
 
@@ -234,27 +244,36 @@ function ecranCarte(chemin) {
 
 const lecture = (T) => [`${T.titre}.`, T.regle, T.exemple];
 
+/** La règle et l'exemple d'une mini-leçon, et leur lecture suivie (blocs regle et exemple). */
+function regleExemple(T, cls) {
+  const regle = h('p', { class: 'regle' }, rich(nbsp(T.regle)));
+  const exemple = phraseFixe(T.exemple, cls);
+  return { regle, exemple, suivre: T.lecture && (() => lectureSuivie({ regle, exemple }, T.lecture)) };
+}
+
 function ecranLecon(chemin, v) {
   const T = TYPES[v.type];
+  const R = regleExemple(T);
   montrer(T.titre, `lecon theme-${chemin.cat}`,
     h('header', { class: 'barre' }, boutonIcone('retour', 'Retour au chemin', () => aller(`#/${chemin.id}/chemin`)), h('span'), h('span', { class: 'rond-vide' })),
     h('div', { class: 'lecon-corps', 'data-ajuste': 34 },
       h('h1', null, T.titre),
-      h('p', { class: 'regle' }, rich(nbsp(T.regle))),
-      phraseFixe(T.exemple)),
+      R.regle,
+      R.exemple),
     h('footer', { class: 'pied cote' },
-      voiceButton(() => lecture(T), undefined, T.audio),
+      voiceButton(() => lecture(T), undefined, T.audio, R.suivre),
       h('button', { class: 'bouton vert', type: 'button', onclick: () => { store.voirLecon(v.type); if (location.hash.endsWith('/lecon')) aller(`#/${chemin.id}/${v.n}`); else route(); } }, 'Jouer !')));
 }
 
 function ouvrirAide(chemin, type) {
   const T = TYPES[type];
+  const R = regleExemple(T, 'petite');
   openOverlay((fermer) => h('div', { class: `fenetre theme-${chemin.cat}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': `Aide : ${T.titre}` },
     mascot('happy', 'petite'),
     h('h2', null, T.titre),
-    h('p', { class: 'regle' }, rich(nbsp(T.regle))),
-    phraseFixe(T.exemple, 'petite'),
-    h('div', { class: 'rangee' }, voiceButton(() => lecture(T), undefined, T.audio), h('button', { class: 'bouton', type: 'button', 'data-autofocus': true, onclick: fermer }, 'J’ai compris'))));
+    R.regle,
+    R.exemple,
+    h('div', { class: 'rangee' }, voiceButton(() => lecture(T), undefined, T.audio, R.suivre), h('button', { class: 'bouton', type: 'button', 'data-autofocus': true, onclick: fermer }, 'J’ai compris'))));
 }
 
 // ---------------------------------------------------------------------------

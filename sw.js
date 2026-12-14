@@ -3,7 +3,7 @@
 // de suite la version en cache ; une nouvelle version publiée sur GitHub Pages
 // arrive au lancement suivant.
 // Pensez à changer VERSION quand vous ajoutez ou renommez un fichier.
-const VERSION = 'grammaire-ce1-v11';
+const VERSION = 'grammaire-ce1-v13';
 
 const ASSETS = [
   './',
@@ -27,6 +27,7 @@ const ASSETS = [
   'js/text.js',
   'js/ui.js',
   'js/voice.js',
+  'js/lecture.js',
   'js/voice-worker.js',
   // Voix Brindille (2,2 Mo) : gardée en cache pour lire les leçons sans Internet.
   'vendor/brindille/tts.js',

@@ -209,7 +209,8 @@ export const PLURIEL_SEULEMENT = ['ensemble'];
 export const HUMAINS_SEULEMENT = ['train', 'voiture', 'soin', 'attention'];
 
 // Ce qu'un adulte ne fait pas (« Le facteur commence ses devoirs »).
-export const ENFANTS_SEULEMENT = ['ses devoirs', 'ses jeux', 'ses camarades', 'la maîtresse'];
+export const ENFANTS_SEULEMENT = ['ses devoirs', 'ses jeux', 'ses camarades', 'la maîtresse', 'le maître', 'son cahier', 'sa trousse', 'son cartable',
+  'sa règle', 'sa poupée', 'une poupée', 'ses chaussures'];
 
 // « Léo caresse le chat » : qui ou quoi ? On hésite, donc un animal n'est jamais la réponse
 // d'un exercice « qui ? » ou « quoi ? » (il peut être ailleurs dans la phrase).
@@ -604,7 +605,7 @@ VERBES.push(
   { inf: 'lire', seul: true, quoi: ['son livre', 'une histoire', 'une lettre', 'le journal', 'une page', 'une phrase', 'une carte'], ou: ['classe', 'chambre', 'maison', 'jardin', 'tapis', 'fauteuil', 'banc', 'salon', 'bibliotheque', 'ombre', 'cabane'], comment: ['silence', 'attention', 'lentement', 'bien', 'sagement', 'tranquillement'] },
   { inf: 'écrire', seul: true, quoi: ['une lettre', 'une histoire', 'une phrase', 'un mot', 'son nom', 'une carte', 'une page'], ou: ['classe', 'ecole', 'chambre', 'maison', 'bureau'], comment: ['bien', 'vite', 'lentement', 'soin', 'attention', 'silence', 'sagement'] },
   { inf: 'tenir', besoin: 'quoi', qui: ['le bébé'], quoi: ['son sac', 'la porte', 'le ballon', 'son crayon', 'un panier', 'la lampe'], comment: ['doucement', 'fort', 'soin', 'douceur'] },
-  { inf: 'savoir', besoin: 'quoi', quoi: ['la réponse', 'une chanson', 'une histoire', 'une poésie', 'son nom'], quand: [] },
+  { inf: 'savoir', besoin: 'quoi', quoi: ['la réponse', 'une chanson', 'une histoire', 'une poésie'], quand: [] },
   { inf: 'croire', besoin: 'quoi', qui: ['ses amis', 'ses parents', 'la maîtresse', 'le maître'], quoi: ['une histoire'], quand: [] },
   { inf: 'sentir', besoin: 'quoi', quoi: ['les fleurs', 'le pain', 'un gâteau', 'la soupe', 'une rose'], ou: ['cuisine', 'jardin', 'boulangerie'], comment: ['doucement', 'plaisir'] },
   { inf: 'battre', besoin: 'quoi', quoi: ['des œufs'], ou: ['cuisine'], comment: ['vite', 'force', 'fort'] },
@@ -704,6 +705,42 @@ for (const a of Object.values(ANIMAUX)) {
 // Le bébé, pleure, rit, boit, mange, joue.
 BEBE.pasVerbes = VERBES.map((v) => v.inf).filter((inf) => !['dormir', 'pleurer', 'rire', 'boire', 'manger', 'jouer'].includes(inf));
 
+// --- Les métiers (14/12/2026) ------------------------------------------------------------
+// Une personne qui a un métier fait les actions de tous les jours (ACTIONS_DE_TOUS), plus celles
+// de son métier : « Le jardinier arrose les courgettes », mais pas « Le coiffeur arrose les
+// courgettes ». Pour une action de son métier, on peut donner ce qu'il fait (null : comme le verbe).
+export const ACTIONS_DE_TOUS = ['manger', 'boire', 'dormir', 'marcher', 'arriver', 'rentrer', 'aller', 'être', 'rester', 'parler',
+  'bavarder', 'saluer', 'rencontrer', 'aider', 'regarder', 'écouter', 'lire', 'écrire', 'prendre', 'mettre', 'porter', 'voir', 'dire',
+  'connaître', 'remercier', 'travailler', 'entrer', 'voyager', 'respirer', 'rire', 'habiter', 'vivre', 'chercher', 'trouver', 'oublier',
+  'fermer', 'allumer', 'aimer', 'avoir', 'embrasser', 'inviter', 'croire', 'savoir', 'sonner', 'frapper', 'tenir', 'rendre', 'emporter',
+  'déposer', 'traverser', 'visiter', 'monter', 'rêver', 'nager', 'courir', 'pédaler', 'vouloir', 'attacher', 'fêter'];
+const PAIN = ['du pain', 'un gâteau', 'une tarte', 'des biscuits'];
+const JARDIN = { planter: null, arroser: null, récolter: null, jardiner: null, ramasser: null, creuser: null, couper: ['des fleurs'], observer: null };
+const CONTE = { visiter: null, danser: null, chanter: null, décorer: null, raconter: null };
+export const METIERS = {
+  'le jardinier': JARDIN,
+  'le fermier': { ...JARDIN, soigner: null, brosser: null, garder: null, caresser: null, cuire: ['du pain'] },
+  'la fermière': { ...JARDIN, soigner: null, brosser: null, garder: null, caresser: null, cuire: ['du pain'] },
+  'le boulanger': { cuire: PAIN, préparer: PAIN, découper: ['du pain'], couper: ['du pain'], mélanger: null, sentir: ['le pain', 'un gâteau'], apporter: PAIN },
+  'le cuisinier': { cuisiner: null, cuire: null, préparer: null, éplucher: null, couper: null, découper: null, mélanger: null, verser: null, goûter: null, battre: null, laver: ['des légumes', 'la salade', 'une pomme'] },
+  'le pompier': { surveiller: null, observer: null, grimper: null },
+  'le policier': { surveiller: null, observer: null, compter: null },
+  'la policière': { surveiller: null, observer: null, compter: null },
+  'le médecin': { observer: null },
+  'le docteur': { observer: null },
+  'le vétérinaire': { soigner: null, brosser: null, caresser: null, garder: null, observer: null },
+  'le coiffeur': { ranger: null, compter: null },
+  'la coiffeuse': { ranger: null, compter: null },
+  'le marchand': { ranger: null, compter: null, apporter: null, poser: null, découper: null, couper: null },
+  'la vendeuse': { ranger: null, compter: null, apporter: null, poser: null },
+  'le musicien': { chanter: null, inventer: ['une chanson'], écouter: null },
+  'la chanteuse': { chanter: null, danser: null, inventer: ['une chanson'] },
+  'le peintre': { dessiner: null, colorier: null, tracer: null, décorer: null },
+  'le facteur': { apporter: ['une lettre', 'un paquet'], déposer: ['une lettre', 'un paquet'] },
+  'le roi': CONTE, 'la reine': CONTE, 'le prince': CONTE, 'la princesse': CONTE,
+};
+for (const s of [...SUJETS, ...SUJETS_LONGS]) if (METIERS[s.t]) s.metier = METIERS[s.t];
+
 // --- Adjectifs pour allonger les groupes nominaux (13/12/2026) -------------------------------
 // « le chat curieux », « un gâteau gigantesque », « ma voisine italienne ».
 // a(masculin, féminin, options) : avant = placé devant le nom (« un gros gâteau ») ;
@@ -727,8 +764,8 @@ export const ADJ = [
   // beauté
   a('beau', 'belle', { avant: true, mv: 'bel', mp: 'beaux', sorte: 'beauté', pour: [...BETES, ...CHOSES, 'oeuvre'] }),
   a('joli', null, { avant: true, mv: 'joli', sorte: 'beauté', pour: ['domestique', ...CHOSES, 'oeuvre'] }),
-  a('magnifique', null, { sorte: 'beauté', pour: [...BETES, ...CHOSES, 'nourriture', 'oeuvre'] }),
-  a('superbe', null, { sorte: 'beauté', pour: [...BETES, ...CHOSES, 'nourriture'] }),
+  a('magnifique', null, { sorte: 'beauté', pour: [...BETES, ...CHOSES, 'oeuvre'] }),
+  a('superbe', null, { sorte: 'beauté', pour: [...BETES, ...CHOSES] }),
   a('splendide', null, { sorte: 'beauté', pour: ['sauvage', ...CHOSES] }),
   a('élégant', null, { sorte: 'beauté', pour: ['habit'] }),
   a('mignon', 'mignonne', { sorte: 'beauté', pour: ['domestique'] }),
@@ -788,12 +825,13 @@ export const NOMS_ADJ = [
   ...n('sauvage', 'm', 'serpent', ['long', ...GEANT]), ...n('sauvage', 'm', 'lézard', ['minuscule']), ...n('sauvage', 'f', 'grenouille', ['minuscule']),
   ...n('personne', 'm', 'garçon frère ami cousin voisin facteur docteur médecin marchand fermier boulanger pompier jardinier cuisinier coiffeur policier musicien peintre'),
   ...n('personne', 'f', 'fille sœur cousine voisine dame fermière coiffeuse policière vendeuse chanteuse'),
-  ...n('nourriture', 'm', 'gâteau', ['moelleux', 'fondant']), ...n('nourriture', 'm', 'pain', ['croustillant', 'chaud']),
+  ...n('nourriture', 'm', 'gâteau', ['moelleux', 'fondant', 'magnifique', 'superbe']), ...n('nourriture', 'm', 'pain', ['croustillant', 'chaud']),
   ...n('nourriture', 'm', 'biscuit', ['croquant', 'croustillant']), ...n('nourriture', 'm', 'chocolat', ['fondant', 'chaud']),
   ...n('nourriture', 'f', 'pomme poire prune', ['croquant', 'juteux']), ...n('nourriture', 'f', 'orange', ['juteux']),
-  ...n('nourriture', 'f', 'tarte', ['croustillant']), ...n('nourriture', 'f', 'soupe', ['chaud']), ...n('nourriture', 'm', 'lait', ['chaud']),
+  ...n('nourriture', 'f', 'tarte', ['croustillant', 'magnifique', 'superbe']), ...n('nourriture', 'f', 'soupe', ['chaud']), ...n('nourriture', 'm', 'lait', ['chaud']),
   ...n('nourriture', 'f', 'banane fraise cerise tomate carotte citrouille framboise'), ...n('nourriture', 'm', 'melon citron fruit légume bonbon fromage œuf abricot'),
-  ...n('objet', 'm', 'livre cahier crayon sac cartable ballon/ballons vélo cadeau bateau avion panier verre paquet coquillage champignon'),
+  ...n('objet', 'm', 'livre cahier crayon sac cartable ballon/ballons vélo cadeau bateau avion panier verre paquet'),
+  ...n('plante', 'm', 'coquillage champignon', ['petit', 'gros', 'joli', 'beau', 'magnifique', 'blanc', 'gris']),
   ...n('objet', 'f', 'trousse poupée boîte lampe bouteille chaise table porte maison voiture'),
   ...n('plante', 'f', 'fleur', ['rouge', 'bleu', 'jaune', 'rose', 'blanc', 'joli', 'beau', 'magnifique', 'superbe', 'petit', 'grand']),
   ...n('objet', 'f', 'pierre', ['lisse', 'rugueux', 'dur']), ...n('objet', 'm', 'tapis', ['doux']),

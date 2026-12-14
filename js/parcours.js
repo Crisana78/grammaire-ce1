@@ -103,6 +103,14 @@ function avecRepere(p, temps, rendu) {
 const trou = (x) => (x.r === 'V' ? `{${x.t}}` : x.t);
 const infoConj = (p) => ({ inf: p.verbe.inf, temps: p.verbe.temps, pers: p.verbe.pers });
 
+// Lecture suivie des mini-leçons du Verbe (voir js/lecture.js) : blocs regle et exemple.
+const LU_TROUVER = [[0.00, 3.40, 'regle', 0, -1], [5.15, 6.69, 'exemple', 0, -1], [8.13, 9.51, 'np', 'exemple', [2], 0, 2], [10.11, 12.06, 'dit', 'exemple', 2]];
+const LU_INTRUS = [[0.00, 2.55, 'regle', 0, 5], [2.87, 3.35, 'regle', 6, 6], [9.04, 9.74, 'exemple', 0, 0], [12.66, 13.39, 'exemple', 1, 1], [15.44, 16.80, 'dit', 'exemple', 1]];
+const LU_INFINITIF = [[0.00, 3.56, 'regle', 0, 5], [6.94, 7.41, 'exemple', 0, 1], [9.18, 9.89, 'np', 'exemple', [1], 0, 1], [10.53, 11.66, 'dit', 'exemple', 1],
+  [12.74, 14.76, 'regle', 6, 10], [15.90, 17.23, 'exemple', 2, 4], [19.35, 20.07, 'dit', 'exemple', 4]];
+const LU_DEUX = [[0.35, 1.90, 'regle', 0, 5], [2.35, 4.21, 'regle', 6, -1], [6.93, 9.88, 'exemple', 0, -1], [10.42, 14.12, 'np', 'exemple', [5, 7], 2, 10], [15.07, 17.25, 'dit', 'exemple', 5, 7]];
+const LU_TEMPS = [[5.78, 9.98, 'regle', 0, -1], [12.63, 14.44, 'exemple', 0, 4], [15.59, 17.40, 'dit', 'exemple', 2], [17.99, 21.15, 'dit', 'exemple', 0], [23.80, 25.18, 'exemple', 5, 5]];
+
 export const TYPES = {
   // ------------------------------------------------------------------ Verbe
   trouver: {
@@ -110,6 +118,7 @@ export const TYPES = {
     regle: 'Pour trouver le verbe, utilise « ne… pas ».',
     exemple: 'Le chat [V:mange] sa pâtée.',
     audio: 'audio/verbe/trouver-tous.mp3',
+    lecture: LU_TROUVER,
     faire: (o, d) => ({ k: 'mark', steps: ['V'], s: toutes(phrase(reglages(o, d))) }),
     lire: (s) => ({ k: 'mark', steps: ['V'], s }),
   },
@@ -118,6 +127,7 @@ export const TYPES = {
     regle: 'Pour trouver le verbe, utilise « ne… pas ».',
     exemple: 'Le chat [V:mange] sa pâtée.',
     audio: 'audio/verbe/trouver-tous.mp3',
+    lecture: LU_TROUVER,
     faire: (o, d) => ({ k: 'mark', steps: ['V'], s: petitTexte(o, d).map(toutes).join(' ') }),
     lire: (s) => ({ k: 'mark', steps: ['V'], s }),
   },
@@ -126,6 +136,7 @@ export const TYPES = {
     regle: "Pour trouver l'infinitif d'un verbe, utilise « il faut… ».",
     exemple: '[X:jupe] - [V:manger]',
     audio: 'audio/verbe/barrer-entourer.mp3',
+    lecture: LU_INTRUS,
     faire: (o, d) => ({ k: 'mots', mode: 'barrer', mots: listeMots(o.mots ?? Math.min(3, 1 + Math.floor(d / 3))) }),
   },
   entourer: {
@@ -133,6 +144,7 @@ export const TYPES = {
     regle: "Pour trouver l'infinitif d'un verbe, utilise « il faut… ».",
     exemple: 'jupe - [O:manger]',
     audio: 'audio/verbe/barrer-entourer.mp3',
+    lecture: LU_INTRUS,
     faire: (o, d) => ({ k: 'mots', mode: 'entourer', mots: listeMots(o.mots ?? Math.min(3, 1 + Math.floor(d / 3))) }),
   },
   infinitif: {
@@ -140,6 +152,7 @@ export const TYPES = {
     regle: "Pour trouver le verbe, utilise « ne… pas ».\nPour trouver l'infinitif d'un verbe, utilise « il faut… ».",
     exemple: 'Ils [V:jouent]. Il faut [V:jouer].',
     audio: 'audio/verbe/infinitif.mp3',
+    lecture: LU_INFINITIF,
     // l'enfant trouve d'abord le verbe : il n'est rouge qu'après
     faire: (o, d) => { const p = phrase(reglages(o, d)); return { k: 'inf', s: toutes(p), inf: infinitifs([p]) }; },
     lire: (t) => { const [s, inf] = t.split(' = '); return { k: 'inf', s, inf: inf.split(', ') }; },
@@ -149,6 +162,7 @@ export const TYPES = {
     regle: 'Une phrase peut avoir **deux verbes**. Utilise « ne… pas » pour les trouver.',
     exemple: 'Ce matin, le petit Léo [V:saute] et [V:joue] dans la cour.',
     audio: 'audio/verbe/deux.mp3',
+    lecture: LU_DEUX,
     faire: (o, d) => ({ k: 'mark', steps: ['V'], s: toutes(phraseDoubleComplete({ longs: 0.5, moment: d < 2 ? 0.3 : 0.6 })) }),
     lire: (s) => ({ k: 'mark', steps: ['V'], s }),
   },
@@ -157,6 +171,7 @@ export const TYPES = {
     regle: "Utilise les compléments : hier, aujourd'hui ou demain.",
     exemple: 'Hier, Léo [V:jouait] au parc. → passé',
     audio: 'audio/verbe/passe-present-futur.mp3',
+    lecture: LU_TEMPS,
     faire: (o, d) => { const temps = pick(['imparfait', 'present', 'futur']); return { k: 'temps', s: phraseDatee(temps, o, d), bon: MOMENT_DE[temps] }; },
     lire: (t) => { const [s, bon] = t.split(' = '); return { k: 'temps', s, bon }; },
   },

@@ -166,6 +166,9 @@ function decoder(ac, src) {
   return decodes.get(src);
 }
 
+/** Temps écoulé dans le fichier audio en cours, en secondes (pour la lecture suivie). */
+export const positionAudio = () => (current?.debut != null && ctx ? Math.max(0, ctx.currentTime - current.debut) : 0);
+
 /** Joue un fichier audio. onState reçoit 'loading', 'playing', 'idle' ou 'error'. */
 export async function playFile(src, onState = () => {}) {
   stopVoice();
@@ -180,7 +183,8 @@ export async function playFile(src, onState = () => {}) {
     node.buffer = buf;
     node.connect(ac.destination);
     node.onended = () => { if (current === c) { current = null; onState('idle'); } };
-    node.start(ac.currentTime + 0.05);
+    c.debut = ac.currentTime + 0.05;
+    node.start(c.debut);
     c.sources.push(node);
     onState('playing');
   } catch {
@@ -219,8 +223,10 @@ export const withTitle = (title, parts) => [`${title}. ${parts[0] || ''}`, ...pa
 /**
  * Bouton « Écouter » : pendant la lecture, il devient « Arrêter ».
  * fichier : chemin d'un MP3 enregistré (audio/…) ; s'il est donné, Brindille n'est pas utilisée.
+ * suivre : () => lecture suivie de l'écran (lecture.js), pour le trait sous les mots.
  */
-export function voiceButton(getParts, label = 'Écouter', fichier = null) {
+export function voiceButton(getParts, label = 'Écouter', fichier = null, suivre = null) {
+  let suivi = null;
   if (!AC || (!fichier && !canVoice)) return null;
   const ico = h('span', { class: 'voice-ico', 'aria-hidden': 'true' });
   const txt = h('span', { class: 'voice-txt' });
@@ -237,6 +243,8 @@ export function voiceButton(getParts, label = 'Écouter', fichier = null) {
     ico.textContent = i;
     txt.textContent = t;
     if (state === 'error') timer = setTimeout(() => set('idle'), 2500);
+    if (state === 'playing' && fichier && suivre) { suivi ??= suivre(); suivi?.debut(positionAudio); }
+    if ((state === 'idle' || state === 'error') && suivi) suivi.fin();
   };
   const btn = h('button', {
     class: 'bouton clair ecouter',

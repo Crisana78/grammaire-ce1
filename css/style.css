@@ -445,3 +445,26 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Lecture suivie (js/lecture.js) : trait lumineux sous les mots lus ---------- */
+.lw { position: relative; z-index: 0; }
+span.lw:not(.tk) { display: inline-block; }
+.lw::before { content: ""; position: absolute; left: -0.04em; bottom: -0.1em; height: 0.2em; border-radius: 0.2em; width: calc(var(--p, 0) * (100% + 0.08em)); background: #FFC21A; opacity: 0; pointer-events: none; }
+.tk.lw::before { bottom: -0.02em; }
+.lw.lu::before { opacity: 0.38; }
+.lw.cur::before { opacity: 1; box-shadow: 0 0 8px 2px rgba(255, 194, 26, 0.8); background: linear-gradient(90deg, #FFC21A 60%, #FFF6CF); }
+.bloc-lu { transition: opacity 0.4s; }
+.bloc-lu.dim { opacity: 0.4; }
+.lw.dit { animation: dit 0.9s ease-in-out infinite alternate; }
+@keyframes dit { to { transform: scale(1.14); } }
+/* « ne … pas » glissés autour du verbe, et les lunettes qui les relient */
+.ins { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; vertical-align: bottom; padding: 0.16em 0 0.32em; transition: max-width 0.45s ease, opacity 0.45s ease; }
+.ins.on { max-width: 4em; opacity: 1; }
+.lw.np { display: inline-block; font-weight: 800; color: var(--prune-d); }
+.lw.ne { margin: 0 0.42em 0 0.3em; }
+.lw.pas { margin: 0 0.3em 0 0.42em; }
+.avec-lunettes { position: relative; transition: font-size 0.45s ease; }
+.avec-lunettes.mesure, .avec-lunettes.mesure .ins { transition: none; }
+svg.lunettes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+svg.lunettes ellipse, svg.lunettes path { fill: none; stroke: var(--prune); stroke-width: 3.2; stroke-linecap: round; transition: opacity 0.3s; }
+@media (prefers-reduced-motion: reduce) { .lw.dit { animation: none; } }

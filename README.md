@@ -88,6 +88,19 @@ Le chemin **Verbe** est entièrement enregistré (voix « Hugo », ElevenLabs).
 
 Le texte à l'écran et le son sont indépendants : si on change le texte, il faut réenregistrer.
 
+**Lecture suivie** (`js/lecture.js`) : pendant l'écoute, un trait lumineux avance sous les mots
+lus, le reste de l'écran est atténué, et « ne … pas » peut venir entourer le verbe d'un exemple
+(lunettes, qui restent à la fin). Il suffit d'ajouter un champ `lecture:` à côté de `audio:` :
+une liste de groupes `[début, fin, bloc, premier mot, dernier mot]` (secondes dans le MP3, mots
+comptés à partir de 0, `-1` = jusqu'au bout). Blocs : `p1`, `p2`… `ex1`, `ex2`… `astuce` dans une
+leçon ; `regle` et `exemple` dans une mini-leçon. Deux formes spéciales :
+`[début, fin, 'np', bloc, [verbes], premier, dernier]` (« ne … pas » autour des verbes) et
+`[début, fin, 'dit', bloc, mot…]` (le mot bat doucement : « le verbe est… »). Le détail est en tête
+de `js/lecture.js` ; les minutages du Verbe sont dans `cours.js` et en haut de `TYPES`
+(`LU_TROUVER`…). Pour trouver les temps : écouter le MP3 dans Audacity (ou un lecteur qui affiche
+les secondes) et noter le début et la fin de chaque morceau de phrase. Sans `lecture:`, rien ne
+change. Si on change le texte d'une règle, revoir les numéros de mots.
+
 Fonctionnement (`js/voice.js`, `playFile`) : le fichier est téléchargé en entier, décodé une fois,
 puis joué par le même lecteur que Brindille (son autorisé en mode silencieux). On n'utilise pas
 la balise `<audio>` : Safari y demande le son par morceaux, et le cache hors ligne les sert mal.
@@ -260,6 +273,7 @@ js/text.js              découpage des phrases, comparaison des réponses
 js/ui.js                mascotte, sons, icônes, fenêtres
 js/dom.js               création des éléments de la page
 js/voice.js             bouton « Écouter » (fichier enregistré, sinon Brindille)
+js/lecture.js           lecture suivie (trait sous les mots, « ne … pas » en lunettes)
 js/voice-worker.js      fabrication de la voix, à côté de la page
 data/                   liste Eduscol, origine des mots, mots hors liste
 audio/                  voix enregistrées (MP3), un dossier par chemin

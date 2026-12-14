@@ -11,7 +11,7 @@
 import {
   SUJETS, SUJETS_LONGS, PAIRES, PAIRES_COMPLETES, PAIRES_ANIMAUX, ANIMAUX_SEULEMENT, INFINITIFS_EN_PLUS, OU, QUAND, TEMPS_DE, TEMPS_INTERDITS, COMMENT, ADVERBES, INCOMPATIBLES, VERBES, ANIMAUX,
   IRREGULIERS, NOMS, NOMS_PROCHES, ADJECTIFS, INFINITIFS_AMBIGUS, ENFANTS_SEULEMENT, POSSESSIFS, PLURIEL_SEULEMENT,
-  HUMAINS_SEULEMENT, QUAND_LIMITE, QUAND_HUMAINS, PONCTUELS, HABITUDES, OU_EN_TETE, FEMININS, ADJ, NOMS_ADJ, H_ASPIRE,
+  HUMAINS_SEULEMENT, QUAND_LIMITE, QUAND_HUMAINS, PONCTUELS, HABITUDES, OU_EN_TETE, FEMININS, ADJ, NOMS_ADJ, H_ASPIRE, ACTIONS_DE_TOUS,
 } from './lexique.js';
 
 // Réglages du hasard, faciles à changer :
@@ -122,7 +122,9 @@ const vontEnsemble = (cs) => !INCOMPATIBLES.some(([a, b]) => cs.some((c) => c.k 
 
 // --- Compléments possibles pour un verbe et un sujet -------------------------------
 /** Ce sujet peut-il faire ce verbe ? */
-export const peutFaire = (sujet, inf) => (ANIMAUX[sujet.type] ? ANIMAUX[sujet.type].verbes.includes(inf) : !ANIMAUX_SEULEMENT.includes(inf)) && !sujet.pasVerbes?.includes(inf);
+export const peutFaire = (sujet, inf) => (ANIMAUX[sujet.type] ? ANIMAUX[sujet.type].verbes.includes(inf) : !ANIMAUX_SEULEMENT.includes(inf))
+  && !sujet.pasVerbes?.includes(inf)
+  && (!sujet.metier || ACTIONS_DE_TOUS.includes(inf) || inf in sujet.metier); // le coiffeur n'arrose pas les courgettes
 
 export function possibles(verbe, sujet, temps, { sansHierDemain = false, sansQuoi = false } = {}) {
   const animal = ANIMAUX[sujet.type];
@@ -135,6 +137,8 @@ export function possibles(verbe, sujet, temps, { sansHierDemain = false, sansQuo
     const permis = new Set([...ou, ...(animal.plus?.[verbe.inf] || []), ...(animal.libre?.includes(verbe.inf) ? animal.ou : [])]);
     ou = animal.ou.filter((k) => permis.has(k));
     comment = comment.filter((k) => !HUMAINS_SEULEMENT.includes(k));
+  } else if (sujet.metier?.[verbe.inf]) {
+    quoi = sujet.metier[verbe.inf]; // le boulanger cuit du pain, le facteur apporte une lettre
   }
   if (sujet.adulte) [quoi, qui] = [quoi, qui].map((l) => l.filter((t) => !ENFANTS_SEULEMENT.includes(t)));
   quoi = quoi.filter((t) => !sujet.t.includes(t));

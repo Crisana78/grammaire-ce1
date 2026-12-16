@@ -1,0 +1,3 @@
+cm-personnages.js : les personnages du jeu « Calcul malin » (module CMPersos v1.1), du même
+auteur que Grammaire CE1. Copié tel quel : pour le mettre à jour, remplacer ce fichier par la
+nouvelle version du jeu. Mêmes droits que l'application.

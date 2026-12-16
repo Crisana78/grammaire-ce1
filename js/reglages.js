@@ -5,6 +5,8 @@ import { store, NB_PROFILS } from './store.js';
 import { openOverlay, boutonIcone } from './ui.js';
 import { canVoice } from './voice.js';
 import { elementsReglages } from './suivi.js';
+import { dessinPerso } from './persos.js';
+import { tenue, cabaneDe, relire } from './tresor.js';
 
 const DUREE = 2000;
 const fenetre = (titre, ...contenu) => h('div', { class: 'fenetre', role: 'dialog', 'aria-modal': 'true', 'aria-label': titre }, h('h2', null, titre), contenu);
@@ -46,7 +48,7 @@ function prenoms(apres) {
     const champs = liste.map((p) => h('input', { type: 'text', class: 'champ', maxlength: 20, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: p.nom, 'aria-label': `Prénom de l’élève ${p.numero} (${p.emoji})` }));
     const enregistrer = () => { champs.forEach((c, i) => store.renommer(i + 1, c.value)); fermer(); apres(); };
     return fenetre('Prénoms des élèves',
-      h('div', { class: 'prenoms' }, liste.map((p, i) => h('label', { class: `prenom theme-${p.theme}` }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, p.emoji), champs[i]))),
+      h('div', { class: 'prenoms' }, liste.map((p, i) => h('label', { class: `prenom theme-${p.theme}` }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, dessinPerso(p.avatar, tenue(p.avatar, cabaneDe(p.numero)), { vue: 'tete' })), champs[i]))),
       h('div', { class: 'rangee' },
         h('button', { class: 'bouton clair', type: 'button', onclick: fermer }, 'Annuler'),
         h('button', { class: 'bouton', type: 'button', onclick: enregistrer }, 'Enregistrer')));
@@ -56,7 +58,7 @@ function prenoms(apres) {
 function effacer1(apres) {
   const n = store.totalTout();
   openOverlay((fermer) => fenetre('Effacer la progression ?',
-    h('p', null, `${store.profil.nom} va perdre : ${n} étoile${n > 1 ? 's' : ''}, les niveaux ouverts des 4 chemins, les questions à revoir et la phrase de l’Atelier. Les autres élèves gardent tout.`),
+    h('p', null, `${store.profil.nom} va perdre : ${n} étoile${n > 1 ? 's' : ''}, les niveaux ouverts des 4 chemins, les questions à revoir, et sa cabane avec ses billes et ses objets. Les autres élèves gardent tout.`),
     h('div', { class: 'rangee' },
       h('button', { class: 'bouton', type: 'button', 'data-autofocus': true, onclick: fermer }, 'Garder'),
       h('button', { class: 'bouton clair', type: 'button', onclick: () => { fermer(); effacer2(apres); } }, 'Continuer'))));
@@ -66,13 +68,13 @@ function effacer2(apres) {
     h('p', null, `On ne pourra pas retrouver les étoiles de ${store.profil.nom}. Effacer maintenant ?`),
     h('div', { class: 'rangee' },
       h('button', { class: 'bouton', type: 'button', 'data-autofocus': true, onclick: fermer }, 'Garder'),
-      h('button', { class: 'bouton clair', type: 'button', onclick: () => { store.effacerTout(); fermer(); apres(); } }, 'Tout effacer'))));
+      h('button', { class: 'bouton clair', type: 'button', onclick: () => { store.effacerTout(); relire(); fermer(); apres(); } }, 'Tout effacer'))));
 }
 
 function credits() {
   openOverlay((fermer) => h('div', { class: 'fenetre credits', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Crédits' },
     h('h2', null, 'Crédits'),
-    h('p', null, 'Voix enregistrées du chemin Verbe : voix « Hugo », créée avec ElevenLabs (elevenlabs.io).'),
+    h('p', null, 'Voix enregistrées des chemins Verbe et Sujet : voix « Hugo » et « Ophélie », créées avec ElevenLabs (elevenlabs.io).'),
     h('p', null, 'Autres leçons, voix de synthèse : Brindille (Estelle), d’Eddy Bordi, huggingface.co/edbrdi/brindille, version 7661de7. Code et modèle sous licence Apache-2.0.'),
     h('p', null, 'Dictionnaire de prononciation dérivé du Montreal Forced Aligner (CC BY 4.0) ; genres des noms issus du Wiktionnaire (CC BY-SA 4.0).'),
     h('p', null, 'Voix Estelle issue de Pocket TTS de Kyutai (CC BY 4.0), enregistrement sous CC0. Réseau : AuroraTTS-100K d’AuroraAI-Research (Apache-2.0). Prononciations : Lex 1 (Apache-2.0).'),

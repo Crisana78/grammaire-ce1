@@ -3,6 +3,15 @@
 // lecture : minutage de l'audio pour le trait sous les mots (voir js/lecture.js).
 // audio : fichier lu par « Écouter » (voir README, « Les voix enregistrées ») ; sans audio, la voix Brindille lit le texte.
 
+// Lecture suivie de la leçon du Sujet (voix Ophélie).
+const LU_LECON_SUJET = [
+  [0.00, 2.78, 'p1', 0, 8], [3.07, 4.18, 'p1', 9, -1],
+  [5.63, 6.38, 'p2', 0, 2], [6.94, 8.20, 'p2', 3, 7], [8.63, 11.97, 'p2', 8, 18], [12.64, 14.19, 'p2', 19, -1],
+  [15.00, 16.65, 'p3', 0, 6], [17.09, 17.51, 'p3', 7, 7], [17.94, 18.30, 'p3', 8, 8], [18.78, 19.88, 'p3', 9, 13], [20.27, 20.90, 'p3', 14, -1],
+  [23.43, 24.77, 'ex1', 0, -1], [25.17, 26.52, 'dit', 'ex1', 1],
+  [28.52, 29.35, 'ex2', 0, 3], [29.90, 30.51, 'ex2', 4, 4], [30.94, 32.48, 'dit', 'ex2', 4],
+];
+
 export const COURS = {
   verbe: {
     titre: 'Le verbe',
@@ -32,11 +41,13 @@ export const COURS = {
     titre: 'Le sujet',
     points: [
       "Le **sujet**, c'est celui ou celle qui fait l'action (ou de qui on parle).",
-      "Pour le trouver : je trouve d'abord le [V:verbe], puis je pose la question **« Qui est-ce qui … ? »** avec le verbe. La réponse, c'est le [S:sujet] !",
+      "Pour le trouver : je trouve d'abord le [V:verbe], puis je pose la question **« Qui est-ce qui … ? »** avec le verbe. La réponse est le [S:sujet] !",
       'Le sujet peut être un seul mot (Paul, elle) ou un groupe de mots (les enfants).',
     ],
     exemples: ['[S:Paul] [V:joue] au football.', 'Qui est-ce qui [V:joue] ? → [S:Paul]'],
-    astuce: 'Le sujet commande le verbe : Paul **joue**, les enfants **jouent**.',
+    astuce: 'Qui est-ce qui [V:joue] ?',
+    audio: 'audio/sujet/lecon.mp3',
+    lecture: LU_LECON_SUJET,
   },
   complements: {
     titre: 'Les compléments',

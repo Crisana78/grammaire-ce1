@@ -111,6 +111,18 @@ const LU_INFINITIF = [[0.00, 3.56, 'regle', 0, 5], [6.94, 7.41, 'exemple', 0, 1]
 const LU_DEUX = [[0.35, 1.90, 'regle', 0, 5], [2.35, 4.21, 'regle', 6, -1], [6.93, 9.88, 'exemple', 0, -1], [10.42, 14.12, 'np', 'exemple', [5, 7], 2, 10], [15.07, 17.25, 'dit', 'exemple', 5, 7]];
 const LU_TEMPS = [[5.78, 9.98, 'regle', 0, -1], [12.63, 14.44, 'exemple', 0, 4], [15.59, 17.40, 'dit', 'exemple', 2], [17.99, 21.15, 'dit', 'exemple', 0], [23.80, 25.18, 'exemple', 5, 5]];
 
+// Lecture suivie des mini-leçons du Sujet (voix Ophélie ; Hugo pour le verbe dans LU_VERBE_SUJET).
+const LU_PAS = [[0.00, 2.70, 'regle', 0, 7], [3.82, 5.30, 'regle', 8, -1], [7.50, 9.03, 'exemple', 0, -1], [9.64, 10.94, 'dit', 'exemple', 1],
+  [13.22, 14.19, 'dit', 'exemple', 1], [14.77, 15.76, 'dit', 'exemple', 0]];
+const LU_PRONOM = [[0.00, 1.31, 'regle', 0, 2], [1.97, 3.71, 'regle', 3, 4], [4.28, 4.65, 'regle', 5, 5], [5.19, 5.60, 'regle', 6, 6], [6.18, 7.77, 'regle', 7, 9],
+  [8.22, 9.49, 'regle', 10, -1], [11.36, 12.42, 'exemple', 0, 1], [13.49, 14.82, 'dit', 'exemple', 0], [15.09, 16.88, 'dit', 'exemple', 2], [18.61, 19.52, 'exemple', 2, 3]];
+const LU_VERBE_SUJET = [[0.00, 3.03, 'regle', 0, 5], [3.72, 6.97, 'regle', 6, -1], [8.68, 10.18, 'exemple', 0, -1], [11.40, 12.19, 'np', 'exemple', [2], 2, 2],
+  [12.64, 14.27, 'dit', 'exemple', 2], [14.89, 15.83, 'dit', 'exemple', 2], [16.29, 17.04, 'dit', 'exemple', 0, 1]];
+const LU_ECRIRE_SUJET = [[0.00, 1.57, 'regle', 0, 4], [2.37, 5.44, 'regle', 5, -1]];
+const LU_DEUX_SUJETS = [[0.00, 1.77, 'regle', 0, 5], [2.10, 3.87, 'regle', 6, -1], [6.48, 8.55, 'exemple', 0, -1], [10.42, 10.97, 'dit', 'exemple', 1], [11.29, 11.89, 'dit', 'exemple', 4],
+  [16.89, 17.92, 'dit', 'exemple', 1], [18.37, 18.73, 'dit', 'exemple', 0], [19.43, 20.50, 'dit', 'exemple', 4], [20.89, 21.33, 'dit', 'exemple', 3],
+  [21.85, 23.10, 'dit', 'exemple', 1, 4], [23.10, 24.48, 'dit', 'exemple', 0, 3]];
+
 export const TYPES = {
   // ------------------------------------------------------------------ Verbe
   trouver: {
@@ -180,35 +192,45 @@ export const TYPES = {
   pas: {
     titre: 'Pas à pas',
     regle: 'Trouve le verbe, puis demande « **Qui est-ce qui** … ? ». La réponse est le sujet.',
-    exemple: 'Qui est-ce qui [V:joue] ? [S:Léo].',
+    exemple: '[S:Anthony] [V:lance] une balle.',
+    audio: 'audio/sujet/pas.mp3',
+    lecture: LU_PAS,
     faire: (o, d) => { const p = phrase({ ...reglages(o, d), filtreVerbe: seDemande }); return { k: 'pas', s: toutes(p), qv: conjuguer(p.verbe.inf, p.temps, 2) }; },
     lire: (t) => { const [s, qv] = t.split(' = '); return { k: 'pas', s, qv }; },
   },
   pronomChoix: {
     titre: 'Choisis le pronom',
-    regle: 'On peut remplacer le sujet par **il, elle, ils** ou **elles**.',
+    regle: 'Les pronoms personnels **il, elle, nous, vous, ils** ou **elles**, peuvent remplacer un sujet.',
     exemple: '[S:Lina] danse. [S:Elle] danse.',
+    audio: 'audio/sujet/pronom.mp3',
+    lecture: LU_PRONOM,
     faire: (o, d) => { const p = phrase({ ...reglages(o, d), nature: chance(0.8) ? 'gn' : 'prenom' }); return { k: 'choix', t: 'pronom', s: ecrire(p, seulement('S')), options: PRONOMS, bon: pronomDe(p.sujet) }; },
     lire: (t) => { const [s, bon] = t.split(' = '); return { k: 'choix', t: 'pronom', s, options: PRONOMS, bon }; },
   },
   pronom: {
     titre: 'Écris le pronom',
-    regle: 'Un garçon : **il**. Une fille : **elle**. Plusieurs : **ils** ou **elles**.',
-    exemple: '[S:Les enfants] jouent. [S:Ils] jouent.',
+    regle: 'Les pronoms personnels **il, elle, nous, vous, ils** ou **elles**, peuvent remplacer un sujet.',
+    exemple: '[S:Lina] danse. [S:Elle] danse.',
+    audio: 'audio/sujet/pronom.mp3',
+    lecture: LU_PRONOM,
     faire: (o, d) => TYPES.pronom.lire((() => { const p = phrase({ ...reglages(o, d), nature: chance(0.8) ? 'gn' : 'prenom' }); return `${ecrire(p, seulement('S'))} = ${pronomDe(p.sujet)}`; })()),
     lire: (t) => { const [s, pr] = t.split(' = '); return { k: 'saisie', t: 'pronom', haut: s, s: s.replace(/\[S:[^\]]+\]/, (_, i) => `{${i === 0 ? cap(pr) : pr}}`), bon: pr }; },
   },
   verbeSujet: {
     titre: 'Le verbe, puis le sujet',
-    regle: 'Colorie d’abord le **verbe** en rouge, puis le **sujet** en bleu.',
+    regle: 'Pour trouver le verbe, utilise « ne… pas ».\nPour trouver le sujet, utilise « Qui est-ce qui… ? ».',
     exemple: '[S:Les enfants] [V:jouent] dans le jardin.',
+    audio: 'audio/sujet/verbe-sujet.mp3',
+    lecture: LU_VERBE_SUJET,
     faire: (o, d) => ({ k: 'mark', steps: ['V', 'S'], s: toutes(phrase(reglages(o, d))) }),
     lire: (s) => ({ k: 'mark', steps: ['V', 'S'], s }),
   },
   ecrireSujet: {
     titre: 'Écris le sujet',
-    regle: 'Regarde l’image ou la question, puis **écris le sujet**.',
+    regle: 'Tu dois **écrire le sujet**. Pour t’aider, regarde l’image ou réponds à la question.',
     exemple: 'Qui est-ce qui [V:dort] ? [S:Le chat].',
+    audio: 'audio/sujet/ecrire-sujet.mp3',
+    lecture: LU_ECRIRE_SUJET,
     faire: (o, d) => {
       if (chance(0.5)) {
         const p = phrase({ ...reglages(o, d), longs: 0, filtreSujet: (s) => !!IMAGES[s.t] });
@@ -222,8 +244,10 @@ export const TYPES = {
   },
   deuxSujets: {
     titre: 'Deux verbes, deux sujets',
-    regle: 'Chaque verbe a **son sujet**. Pose la question pour chaque verbe.',
+    regle: 'Dans une phrase avec plusieurs verbes, chaque verbe peut avoir **son sujet**.',
     exemple: '[S:Léo] [V:chante] et [S:Lina] [V:danse].',
+    audio: 'audio/sujet/deux-sujets.mp3',
+    lecture: LU_DEUX_SUJETS,
     faire: (o, d) => ({ k: 'mark', steps: ['V', 'S'], s: toutes(phraseDouble({ sujets: 2, comps: d < 4 ? 0 : 1, longs: Math.min(0.6, 0.1 * d) })) }),
   },
 

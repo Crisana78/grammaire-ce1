@@ -16,7 +16,7 @@ dans son cadre.
 | **Sujet** (bleu) | 8 : pas à pas, pronoms, verbe puis sujet, écrire le sujet | les mêmes, et « deux verbes, deux sujets » |
 | **Compléments** (jaune) | 10 : colorier, déplacer, quelle question ?, écrire un complément | les mêmes |
 | **Conjugaison** (vert) | 20 : présent, imparfait, futur, passé simple (reconnaître, un seul mot change, conjuguer, transposer) | les quatre temps mélangés |
-| **Atelier** (rose) | — | construire ou écrire une phrase, puis la colorier librement |
+| **La Cabane** (rose) | — | coffres, billes, cabane à décorer, personnage à habiller, phrase du jour, galerie (voir « La Cabane » plus bas) |
 
 - **Niveaux** : 6 questions. Un **Mélange** environ tous les 5 niveaux
   (il reprend d'abord les questions ratées), une **grande épreuve** de 10 questions tous les 10
@@ -27,10 +27,11 @@ dans son cadre.
   alors dans « à revoir ». **Refaire mes erreurs** la repropose tout de suite.
 - **Coloriage** : toucher un mot, ou glisser le doigt sur plusieurs mots.
 - **Écouter** lit la leçon, la mini-leçon et l'aide « ? » : avec une voix enregistrée (MP3 dans `audio/`) quand elle existe, sinon avec la voix **Brindille (Estelle)**. Les deux marchent sans Internet.
-- **Quatre élèves** : à chaque ouverture, l'écran « Qui joue ? » montre quatre bulles (renard,
-  panda, poussin, grenouille) avec le prénom et les étoiles. Chaque élève a ses étoiles, ses
-  niveaux, ses questions à revoir, ses mini-leçons vues, son son et sa phrase de l'Atelier. Sur
-  l'accueil, le rond de l'animal ramène à « Qui joue ? ».
+- **Quatre élèves** : à chaque ouverture, l'écran « Qui joue ? » montre quatre bulles avec le
+  personnage de l'élève (au départ renard, panda, hibou, grenouille ; les personnages viennent du
+  jeu « Calcul malin »), son prénom et ses étoiles. Chaque élève a ses étoiles, ses niveaux, ses
+  questions à revoir, ses mini-leçons vues, son son et sa cabane. Sur l'accueil, le rond du
+  personnage ramène à « Qui joue ? ».
 - **Réglages** (pour l'adulte) : appuyer 2 secondes sur la roue, puis répondre au calcul. On y
   trouve les prénoms des élèves, l'effacement de la progression de l'élève en cours (en deux
   étapes) et les crédits de la voix.
@@ -65,7 +66,8 @@ liste `ASSETS` de `sw.js` et changez `VERSION` (par exemple `grammaire-ce1-v6`).
 ## Les voix enregistrées (`audio/`)
 
 Une leçon ou une mini-leçon qui a un fichier enregistré le joue ; les autres gardent Brindille.
-Le chemin **Verbe** est entièrement enregistré (voix « Hugo », ElevenLabs).
+Les chemins **Verbe** (voix « Hugo ») et **Sujet** (voix « Ophélie », avec « Hugo » pour le verbe dans
+« Le verbe, puis le sujet ») sont entièrement enregistrés, avec ElevenLabs.
 
 | Fichier | Lu par |
 |---|---|
@@ -75,12 +77,18 @@ Le chemin **Verbe** est entièrement enregistré (voix « Hugo », ElevenLabs).
 | `audio/verbe/infinitif.mp3` | « L'infinitif » |
 | `audio/verbe/deux.mp3` | « Deux verbes » |
 | `audio/verbe/passe-present-futur.mp3` | « Passé, présent, futur » |
+| `audio/sujet/lecon.mp3` | leçon du Sujet |
+| `audio/sujet/pas.mp3` | « Pas à pas » |
+| `audio/sujet/pronom.mp3` | « Choisis le pronom » et « Écris le pronom » |
+| `audio/sujet/verbe-sujet.mp3` | « Le verbe, puis le sujet » (« ne … pas » en lunettes) |
+| `audio/sujet/ecrire-sujet.mp3` | « Écris le sujet » |
+| `audio/sujet/deux-sujets.mp3` | « Deux verbes, deux sujets » |
 
-**Ajouter une voix enregistrée** (par exemple pour le Sujet) :
+**Ajouter une voix enregistrée** (par exemple pour les Compléments) :
 
 1. Copier le MP3 dans `audio/<chemin>/`, nom en minuscules, sans accent ni espace
-   (`audio/sujet/lecon.mp3`). Un même fichier peut servir à plusieurs mini-leçons.
-2. Indiquer le fichier dans le texte qu'il lit : `audio: 'audio/sujet/lecon.mp3'` dans la leçon
+   (`audio/complements/lecon.mp3`). Un même fichier peut servir à plusieurs mini-leçons.
+2. Indiquer le fichier dans le texte qu'il lit : `audio: 'audio/complements/lecon.mp3'` dans la leçon
    (`js/cours.js`) ou dans le type d'exercice (`TYPES` de `js/parcours.js`).
 3. Ajouter le chemin à la liste `SONS` de `sw.js`, puis changer `VERSION`.
 4. Ajouter la voix dans les crédits (`js/reglages.js`) si elle est nouvelle.
@@ -96,8 +104,8 @@ comptés à partir de 0, `-1` = jusqu'au bout). Blocs : `p1`, `p2`… `ex1`, `ex
 leçon ; `regle` et `exemple` dans une mini-leçon. Deux formes spéciales :
 `[début, fin, 'np', bloc, [verbes], premier, dernier]` (« ne … pas » autour des verbes) et
 `[début, fin, 'dit', bloc, mot…]` (le mot bat doucement : « le verbe est… »). Le détail est en tête
-de `js/lecture.js` ; les minutages du Verbe sont dans `cours.js` et en haut de `TYPES`
-(`LU_TROUVER`…). Pour trouver les temps : écouter le MP3 dans Audacity (ou un lecteur qui affiche
+de `js/lecture.js` ; les minutages du Verbe et du Sujet sont dans `cours.js` et en haut de `TYPES`
+(`LU_TROUVER`, `LU_PAS`…). Pour trouver les temps : écouter le MP3 dans Audacity (ou un lecteur qui affiche
 les secondes) et noter le début et la fin de chaque morceau de phrase. Sans `lecture:`, rien ne
 change. Si on change le texte d'une règle, revoir les numéros de mots.
 
@@ -233,6 +241,26 @@ Les tests utilisent une sauvegarde à part (`?essai=1`) : la vraie progression n
 - L'ancienne progression (avant les chemins de niveaux) n'est pas convertie : les étoiles
   repartent à zéro, avec un message au premier lancement.
 
+## La Cabane (`js/cabane.js`, `js/tresor.js`)
+
+Le cinquième crayon de l'accueil. Les règles et les prix sont dans le document « Grammaire CE1 –
+La Cabane : récapitulatif ». En bref :
+
+- **Coffres** : un coffre toutes les 10 étoiles (25 billes ; chaque 5e coffre est doré, +1 bille
+  d'or). Ils se calculent à partir des meilleures étoiles : refaire un niveau ne rapporte rien.
+  **Tirelire du jour** : 2 coffres ouverts au plus par jour.
+- **Autres gains** : phrase du jour (10 billes, 1 bille d'or pour 5 dans la semaine), porte franchie
+  (1 bille d'or, au plus 1 par jour), 5 jours joués dans la semaine (1 bille d'or).
+- **La pièce** (vue de 3/4) : se promener (toucher le sol), Décorer (poser, déplacer, Tourner,
+  Ranger), 3 tailles. Catalogue dans `js/cabane-data.js`, dessins dans `img/cabane/` (fabriqués
+  par un générateur : les objets et la pièce ont le même repère, voir l'en-tête du fichier).
+- **Boutique** : meubles, murs, agrandir ; habits (accessoires, couleurs) ; animaux. Prix des
+  personnages dans `js/persos.js`. L'enfant n'achète jamais avec de l'argent réel.
+- **Personnages** : module `vendor/cmpersos/cm-personnages.js` (« Calcul malin », chargé par
+  `index.html` avant l'application). Cimo présente la cabane la première fois ; à la fin, l'enfant
+  choisit son personnage parmi 6 (renard, panda, hibou, grenouille, chat, lapin).
+- **Galerie** : les cabanes des autres profils du même iPad ; on peut y laisser un cœur ou une étoile.
+
 ## La sauvegarde
 
 Tout est dans le stockage local de Safari (`localStorage`), sur l'iPad :
@@ -241,9 +269,11 @@ Tout est dans le stockage local de Safari (`localStorage`), sur l'iPad :
 |---|---|
 | `grammaire-ce1` | progression de l'élève 1 (la sauvegarde d'avant les profils devient la sienne) |
 | `grammaire-ce1:p2` … `:p4` | progression des élèves 2 à 4 (même format, `VERSION` 2 dans `js/store.js`) |
-| `grammaire-ce1:profils` | `{ version: 1, appareil, actif, profils: [{ id, nom, avatar }] }` |
+| `grammaire-ce1:profils` | `{ version: 1, appareil, actif, profils: [{ id, nom, avatar }] }` (`avatar` : le personnage, `renard`, `hibou`… ; l'ancien `poussin` devient `hibou`) |
+| `grammaire-ce1:cabane`, `grammaire-ce1:p2:cabane`… | la cabane de chaque élève : billes, billes d'or, coffres ouverts, tirelire, objets posés et rangés, tenue, animaux, phrase du jour, gains de la semaine (format `v: 1`, voir `normaliser()` dans `js/tresor.js`) |
 
-`appareil` et chaque `id` sont tirés au hasard une seule fois. Chaque progression garde
+La cabane est rangée à part : une ancienne version de l'application n'y touche pas, et « Effacer
+la progression » l'efface avec le reste. `appareil` et chaque `id` sont tirés au hasard une seule fois. Chaque progression garde
 `derniere`, la date du dernier niveau fini. Pour le suivi de l'enseignant, `store.exporter()`
 rend tout en lecture seule : `{ version, appareil, profils: [{ id, numero, nom, avatar,
 derniere, etoiles: { verbe: [3, 2, …] }, revoir: { verbe: 2 } }] }` (`store.profils()` rend la
@@ -263,7 +293,11 @@ js/parcours.js          chemins, niveaux, mini-leçons (à modifier ici)
 js/jeux.js              les jeux et leurs trois indices
 js/juger.js             correction des réponses écrites
 js/phrase.js            phrase à colorier
-js/atelier.js           construire et colorier sa phrase
+js/atelier.js           construire une phrase (phrase du jour de la Cabane) ; ancien Atelier
+js/cabane.js            les écrans de la Cabane : pièce, coffres, boutique, habits, galerie
+js/cabane-data.js       catalogue de la Cabane : tailles, objets, prix, murs
+js/tresor.js            billes, coffres, gains, cabane de chaque élève
+js/persos.js            personnages : prix, dessin, personnage vivant
 js/reglages.js          réglages protégés, crédits
 js/store.js             profils et progression enregistrés sur l'iPad
 js/suivi.js             suivi enseignant : QR code, caméra, tableau de bord
@@ -279,7 +313,14 @@ data/                   liste Eduscol, origine des mots, mots hors liste
 audio/                  voix enregistrées (MP3), un dossier par chemin
 vendor/brindille/       la voix Brindille (moteur, modèle, LICENSE, NOTICE)
 vendor/qr/              fabriquer et lire les QR codes (licences dans le dossier)
+vendor/cmpersos/        les personnages de « Calcul malin » (même auteur que l'application)
+img/cabane/             dessins de la Cabane (pièces et objets, SVG)
 NOTICE                  licences de la voix (copie du NOTICE du modèle)
 icons/                  icônes de l'application
 outils/                 serveur local et tests
 ```
+
+## Droits
+
+Tous droits réservés : voir [`LICENSE`](LICENSE). Aucune copie ni réutilisation sans autorisation écrite.
+Les éléments de `vendor/` gardent leur propre licence.

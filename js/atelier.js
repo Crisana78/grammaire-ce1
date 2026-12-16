@@ -68,8 +68,12 @@ function nettoyer() { // un nouveau sujet ou un nouveau verbe : on garde les com
 const ONGLETS = [['S', 'Sujet'], ['V', 'Verbe'], ['C', 'Compléments'], ['E', 'Écrire']];
 const propre = (s) => s.replace(/[[\]{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
 
-/** Premier écran : construire sa phrase. aller(texte) ouvre le coloriage. */
-export function construireAtelier(aller) {
+/**
+ * Premier écran : construire sa phrase. aller(texte, marquage) ouvre le coloriage.
+ * { ecrire: false } : sans l'onglet « Écrire » (phrase du jour de la Cabane).
+ */
+export function construireAtelier(aller, { ecrire = true } = {}) {
+  if (!ecrire && etat.onglet === 'E') etat.onglet = 'S';
   const zone = h('div', { class: 'chantier' });
   const bac = h('div', { class: 'bac' });
   const onglets = h('div', { class: 'onglets', role: 'tablist' });
@@ -87,13 +91,14 @@ export function construireAtelier(aller) {
   function majBouton() { bouton.disabled = !!manque(); }
   function partir() {
     if (manque()) return;
-    aller(etat.onglet === 'E' ? propre(input.value) : phraseEnCours().texte);
+    if (etat.onglet === 'E') aller(propre(input.value), null);
+    else aller(phraseEnCours().texte, phraseEnCours().marquage);
   }
 
   function dessiner() {
     const p = phraseEnCours();
     const s = etat.sujet;
-    onglets.replaceChildren(...ONGLETS.map(([c, nom]) => h('button', {
+    onglets.replaceChildren(...ONGLETS.filter(([c]) => ecrire || c !== 'E').map(([c, nom]) => h('button', {
       class: `onglet theme-${c === 'E' ? 'A' : c}`, type: 'button', role: 'tab', 'aria-selected': String(etat.onglet === c),
       onclick: () => { etat.onglet = c; page = 0; dessiner(); if (c === 'E') input.focus(); },
     }, nom)));

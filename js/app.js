@@ -4,7 +4,7 @@
 //   #/verbe/chemin      carte des niveaux (seul le chemin glisse, dans son cadre)
 //   #/verbe/7/lecon     mini-leçon
 //   #/verbe/7           jeu, puis fin de niveau
-//   #/atelier, #/atelier/colorier
+//   #/cabane …          la Cabane (voir cabane.js) ; #/atelier, #/atelier/colorier restent ouverts
 
 import { h, rich } from './dom.js';
 import { store } from './store.js';
@@ -17,6 +17,9 @@ import { lectureSuivie } from './lecture.js';
 import { construireAtelier, colorierAtelier } from './atelier.js';
 import { ouvrirReglages } from './reglages.js';
 import { COURS } from './cours.js';
+import { routeCabane, infoCabane } from './cabane.js';
+import { noterJour, tenue, cabaneDe } from './tresor.js';
+import { dessinPerso } from './persos.js';
 import { decor, nuage, bordDuChemin } from './decor.js';
 
 const app = document.getElementById('app');
@@ -29,12 +32,19 @@ const nbsp = (s) => String(s).replace(/«[^»\n]{1,16}»/g, (m) => m.replace(/ /
 
 const aller = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
+// Ce qu'un écran doit arrêter en partant (le personnage qui marche…).
+let quitterEcran = null;
+const quitter = (f) => { quitterEcran = f; };
+
 function route() {
   stopVoice();
+  quitterEcran?.();
+  quitterEcran = null;
   document.querySelectorAll('.overlay').forEach((o) => o.remove());
   const [, id, num, suite] = location.hash.split('/');
   if (id === 'atelier') return num === 'colorier' ? ecranColorier() : ecranAtelier();
   if (id) store.choisir(store.actif); // ouvert directement sur un écran : on garde l'élève d'avant
+  if (id === 'cabane') return routeCabane({ montrer, aller, quitter }, num, suite);
   const chemin = CHEMINS.find((c) => c.id === id);
   if (!chemin) return store.choisi ? ecranAccueil() : ecranQuiJoue();
   if (!num) return ecranCours(chemin);
@@ -98,7 +108,7 @@ function ecranQuiJoue() {
     class: `profil theme-${p.theme}`, type: 'button',
     'aria-label': `${p.nom}, ${p.etoiles} étoile${p.etoiles > 1 ? 's' : ''}`,
     onclick: () => { store.choisir(p.numero); sonner('ok'); route(); },
-  }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, p.emoji), h('span', { class: 'profil-nom' }, p.nom), h('span', { class: 'profil-etoiles' }, `★ ${p.etoiles}`));
+  }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, persoDe(p)), h('span', { class: 'profil-nom' }, p.nom), h('span', { class: 'profil-etoiles' }, `★ ${p.etoiles}`));
   montrer('Qui joue ?', 'quijoue',
     h('header', { class: 'barre' }, h('span', { class: 'rond-vide' }), h('span'), ouvrirReglages.bouton(() => aller('#/'))),
     h('div', { class: 'titre-jeu' }, mascot('happy'), h('h1', null, 'Qui joue ?')),
@@ -108,8 +118,11 @@ function ecranQuiJoue() {
 function boutonProfil() {
   const p = store.profil;
   return h('button', { class: `rond profil-rond theme-${p.theme}`, type: 'button', 'aria-label': `Changer d’élève (c’est ${p.nom})`, onclick: () => { store.changer(); aller('#/'); } },
-    h('span', { 'aria-hidden': 'true' }, p.emoji));
+    persoDe(p));
 }
+
+/** Le personnage d'un profil, habillé comme dans sa cabane. */
+export const persoDe = (p) => dessinPerso(p.avatar, tenue(p.avatar, cabaneDe(p.numero)), { vue: 'tete' });
 
 function ecranAccueil() {
   const crayon = (cat, nom, hash, info, dit) => h('button', { class: `menu theme-${cat}`, type: 'button', 'aria-label': dit, onclick: () => aller(hash) },
@@ -119,7 +132,7 @@ function ecranAccueil() {
     h('div', { class: 'titre-jeu' }, mascot('happy'), h('h1', { 'aria-label': 'Grammaire CE1' }, 'Grammaire', h('small', null, 'CE1'))),
     h('nav', { class: 'menus', 'aria-label': 'Choisis un chemin' },
       CHEMINS.map((c) => crayon(c.cat, c.nom, `#/${c.id}`, `★ ${store.total(c.id)}`, `${c.nom}, ${store.total(c.id)} étoiles`)),
-      crayon('A', 'Atelier', '#/atelier', '', 'Atelier')));
+      crayon('A', 'La Cabane', '#/cabane', infoCabane(), `La Cabane, ${infoCabane().replace('★', 'étoiles')}`)));
   if (store.message === 'nouveau') {
     openOverlay((fermer) => h('div', { class: 'fenetre', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Le jeu a changé' },
       h('h2', null, 'Le jeu a changé !'),
@@ -375,6 +388,7 @@ function ecranFin(chemin, v, erreurs, total, ratees, revision) {
   const id = chemin.id;
   const e = etoiles(erreurs, total);
   if (!revision) store.gagner(id, v.n, e);
+  noterJour(); // 5 jours joués dans la semaine : 1 bille d'or (voir tresor.js)
   const m = manque(erreurs, total);
   const prochain = store.ouvert(id, v.n + 1) ? v.n + 1 : null;
   const titre = revision ? (ratees.length ? 'Tu progresses !' : 'Tout est réussi !') : v.defi ? 'Grande épreuve réussie !' : e === 3 ? 'Bravo !' : 'Niveau réussi !';

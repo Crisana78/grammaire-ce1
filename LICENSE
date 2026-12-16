@@ -1,0 +1,35 @@
+Grammaire CE1
+Copyright (c) 2026 crisana78 (compte GitHub). Tous droits réservés.
+
+1. CE QUI EST PROTÉGÉ
+Cette mention couvre les éléments propres à l'application Grammaire CE1 :
+le code, les leçons, les mini-leçons, les exercices, les textes, les dessins,
+la mise en page, et les voix enregistrées (dossier « audio »), pour les droits
+que l'auteur détient sur elles.
+
+2. CE QUI EST AUTORISÉ
+Ouvrir l'application à l'adresse publiée par l'auteur, l'installer sur un
+appareil depuis cette adresse et l'utiliser telle quelle.
+
+3. CE QUI EST INTERDIT SANS AUTORISATION ÉCRITE DE L'AUTEUR
+- copier, cloner ou télécharger le code pour le réutiliser ;
+- modifier l'application ou en créer une version dérivée ;
+- la publier ou la distribuer, en entier ou en partie, à une autre adresse ;
+- la vendre ou l'utiliser dans un produit ou un service ;
+- réutiliser les textes, les exercices ou les voix enregistrées.
+
+La présence de ces fichiers dans un dépôt public n'accorde aucune licence de
+réutilisation. Restent réservés les droits prévus par la loi et ceux que les
+conditions d'utilisation de GitHub accordent à ses utilisateurs.
+
+4. ÉLÉMENTS D'AUTRES AUTEURS
+Les éléments suivants n'appartiennent pas à l'auteur de l'application. Ils
+restent sous leur propre licence, que la présente mention ne modifie pas :
+- la voix Brindille, dossier « vendor/brindille » : voir
+  vendor/brindille/LICENSE et vendor/brindille/NOTICE (copie : NOTICE) ;
+- les bibliothèques de QR codes, dossier « vendor/qr » : voir
+  vendor/qr/LICENSE-jsQR et vendor/qr/LICENSE-qrcode-generator.
+
+5. DEMANDER UNE AUTORISATION
+Écrire à l'auteur par l'intermédiaire de son compte GitHub :
+https://github.com/crisana78

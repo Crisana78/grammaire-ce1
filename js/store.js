@@ -20,15 +20,38 @@ const CLE = ESSAI ? 'grammaire-ce1:essai' : 'grammaire-ce1';
 const CLE_PROFILS = `${CLE}:profils`;
 const ANCIENNE = 'grammaire-ce1:v1';
 const cleProfil = (num) => (num === 1 ? CLE : `${CLE}:p${num}`);
+// La cabane de chaque profil (billes, objets…) est rangée à part : « grammaire-ce1:cabane »,
+// « grammaire-ce1:p2:cabane »… Une ancienne version de l'application n'y touche donc jamais.
+const cleCabane = (num) => `${cleProfil(num)}:cabane`;
 
-/** Les animaux des profils : l'enfant reconnaît le sien sans savoir lire. */
+/**
+ * Les personnages des profils (ceux de « Calcul malin », voir js/persos.js) : l'enfant reconnaît
+ * le sien sans savoir lire. L'emoji sert seulement là où le dessin n'est pas affiché (suivi enseignant).
+ * Le poussin d'avant devient le hibou.
+ */
 export const AVATARS = {
-  renard: { emoji: '🦊', nom: 'Renard', theme: 'V' },
-  panda: { emoji: '🐼', nom: 'Panda', theme: 'S' },
-  poussin: { emoji: '🐥', nom: 'Poussin', theme: 'C' },
-  grenouille: { emoji: '🐸', nom: 'Grenouille', theme: 'J' },
+  renard: { emoji: '🦊', nom: 'Renard' },
+  panda: { emoji: '🐼', nom: 'Panda' },
+  hibou: { emoji: '🦉', nom: 'Hibou' },
+  grenouille: { emoji: '🐸', nom: 'Grenouille' },
+  chat: { emoji: '🐱', nom: 'Chat' },
+  lapin: { emoji: '🐰', nom: 'Lapin' },
+  ours: { emoji: '🐻', nom: 'Ours' },
+  singe: { emoji: '🐵', nom: 'Singe' },
+  chien: { emoji: '🐶', nom: 'Chien' },
+  pingouin: { emoji: '🐧', nom: 'Pingouin' },
+  tortue: { emoji: '🐢', nom: 'Tortue' },
+  elephant: { emoji: '🐘', nom: 'Éléphant' },
+  tigre: { emoji: '🐯', nom: 'Tigre' },
+  lion: { emoji: '🦁', nom: 'Lion' },
+  requin: { emoji: '🦈', nom: 'Requin' },
+  serpent: { emoji: '🐍', nom: 'Serpent' },
+  girafe: { emoji: '🦒', nom: 'Girafe' },
+  dragon: { emoji: '🐲', nom: 'Dragon' },
 };
-const ORDRE = Object.keys(AVATARS);
+// Le personnage de départ de chaque profil, et sa couleur (elle ne change pas avec le personnage).
+const ORDRE = ['renard', 'panda', 'hibou', 'grenouille'];
+const THEMES = ['V', 'S', 'C', 'J'];
 
 const lire = (cle) => {
   try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; }
@@ -52,7 +75,9 @@ function lireProfils() {
   const profils = Array.from({ length: NB_PROFILS }, (_, i) => {
     const p = objet(anciens[i]);
     const avatar = AVATARS[p.avatar] ? p.avatar : ORDRE[i];
-    const nom = typeof p.nom === 'string' && p.nom.trim() ? p.nom.trim().slice(0, 20) : AVATARS[avatar].nom;
+    // un profil jamais renommé garde le nom de son animal (« Poussin » devient « Hibou »)
+    const nomAnimal = p.avatar === 'poussin' && p.nom === 'Poussin';
+    const nom = typeof p.nom === 'string' && p.nom.trim() && !nomAnimal ? p.nom.trim().slice(0, 20) : AVATARS[avatar].nom;
     const id = typeof p.id === 'string' && /^[0-9a-z]{4,12}$/.test(p.id) ? p.id : hasard(6);
     return { id, nom, avatar };
   });
@@ -133,7 +158,7 @@ export const store = {
   listeProfils() {
     return meta.profils.map((p, i) => {
       const d = i + 1 === meta.actif ? data : lireProfil(i + 1);
-      return { numero: i + 1, ...p, ...AVATARS[p.avatar], nom: p.nom, etoiles: Object.values(d.etoiles).reduce((a, t) => a + somme(t), 0) };
+      return { numero: i + 1, ...p, ...AVATARS[p.avatar], nom: p.nom, theme: THEMES[i], etoiles: Object.values(d.etoiles).reduce((a, t) => a + somme(t), 0) };
     });
   },
   choisir(num) {
@@ -154,6 +179,24 @@ export const store = {
     const propre = String(nom || '').replace(/\s+/g, ' ').trim().slice(0, 20);
     p.nom = propre || AVATARS[p.avatar].nom;
     saveMeta();
+  },
+  /** Change le personnage d'un profil (un nom resté celui de l'ancien animal suit). */
+  changerAnimal(num, avatar) {
+    const p = meta.profils[num - 1];
+    if (!p || !AVATARS[avatar] || p.avatar === avatar) return;
+    if (p.nom === AVATARS[p.avatar].nom) p.nom = AVATARS[avatar].nom;
+    p.avatar = avatar;
+    saveMeta();
+  },
+
+  // --- La cabane (voir js/tresor.js, qui lui donne sa forme)
+  /** La sauvegarde brute de la cabane d'un profil (null s'il n'en a pas encore). */
+  cabaneBrute: (num = meta.actif) => lire(cleCabane(num)),
+  ecrireCabane(v, num = meta.actif) { return ecrire(cleCabane(num), v); },
+  /** Toutes les étoiles d'un autre profil (pour les coffres, la galerie). */
+  etoilesDe(num) {
+    const d = num === meta.actif ? data : lireProfil(num);
+    return Object.values(d.etoiles).reduce((a, t) => a + somme(t), 0);
   },
 
   /**
@@ -236,9 +279,10 @@ export const store = {
   get message() { return data.message; },
   set message(v) { data.message = v; save(); },
 
-  /** Efface la progression du profil qui joue (son prénom et son animal restent). */
+  /** Efface la progression du profil qui joue, cabane comprise (son prénom et son animal restent). */
   effacerTout() {
     data = { ...neuf(), reglages: data.reglages };
     save();
+    try { localStorage.removeItem(cleCabane(meta.actif)); } catch { /* sans importance */ }
   },
 };

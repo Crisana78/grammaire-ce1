@@ -81,6 +81,7 @@ export function lectureSuivie(blocs, groupes) {
       const tous = [...blocs[nom].querySelectorAll('.lw')].filter((w) => MOT.test(w.textContent));
       const de = tous.indexOf(choix[0]), a2 = tous.indexOf(choix[choix.length - 1]);
       choix = tous.slice(de, a2 + 1);
+      if (choix[0]?.previousElementSibling?.classList.contains('ins')) choix.unshift(choix[0].previousElementSibling.firstChild); // « ne » quand le trait commence au verbe
       if (choix[choix.length - 1]?.nextElementSibling?.classList.contains('ins')) choix.push(choix[choix.length - 1].nextElementSibling.firstChild);
     }
     const poids = choix.map((w) => w.textContent.replace(/[^\p{L}\d]/gu, '').length + 1.5);

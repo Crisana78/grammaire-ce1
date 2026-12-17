@@ -3,7 +3,7 @@
 // de suite la version en cache ; une nouvelle version publiée sur GitHub Pages
 // arrive au lancement suivant.
 // Pensez à changer VERSION quand vous ajoutez ou renommez un fichier.
-const VERSION = 'grammaire-ce1-v15';
+const VERSION = 'grammaire-ce1-v16';
 
 const ASSETS = [
   './',

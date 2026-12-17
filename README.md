@@ -246,19 +246,26 @@ Les tests utilisent une sauvegarde à part (`?essai=1`) : la vraie progression n
 Le cinquième crayon de l'accueil. Les règles et les prix sont dans le document « Grammaire CE1 –
 La Cabane : récapitulatif ». En bref :
 
-- **Coffres** : un coffre toutes les 10 étoiles (25 billes ; chaque 5e coffre est doré, +1 bille
-  d'or). Ils se calculent à partir des meilleures étoiles : refaire un niveau ne rapporte rien.
-  **Tirelire du jour** : 2 coffres ouverts au plus par jour.
+- **Coffres** : seules les étoiles gagnées aujourd'hui comptent (`store.etoilesDuJour()`, un niveau
+  refait ne compte que pour les étoiles en plus) : 10 étoiles = 1 coffre, 3 coffres au plus par
+  jour, pas de réserve pour le lendemain. Un coffre débloqué s'ouvre quand on veut (25 billes ;
+  chaque 5e coffre est doré, +1 bille d'or).
+- **Souhait du personnage** : chaque jour, le chemin joué il y a le plus longtemps (puis celui qui a
+  le moins d'étoiles) ; le premier niveau réussi sur ce chemin rapporte 10 billes.
 - **Autres gains** : phrase du jour (10 billes, 1 bille d'or pour 5 dans la semaine), porte franchie
   (1 bille d'or, au plus 1 par jour), 5 jours joués dans la semaine (1 bille d'or).
 - **La pièce** (vue de 3/4) : se promener (toucher le sol), Décorer (poser, déplacer, Tourner,
   Ranger), 3 tailles. Catalogue dans `js/cabane-data.js`, dessins dans `img/cabane/` (fabriqués
   par un générateur : les objets et la pièce ont le même repère, voir l'en-tête du fichier).
-- **Boutique** : meubles, murs, agrandir ; habits (accessoires, couleurs) ; animaux. Prix des
-  personnages dans `js/persos.js`. L'enfant n'achète jamais avec de l'argent réel.
+- **Boutique** : Cabane (agrandir, murs, type et couleur du sol : `SOLS`, `TEINTES`, sol dessiné par
+  `svgSol()`), Objets, Habits (accessoires, couleurs), Animaux (les 5 animaux de départ non choisis :
+  `PRIX_DEPART`). Prix des personnages dans `js/persos.js`. L'enfant n'achète jamais avec de l'argent réel.
 - **Personnages** : module `vendor/cmpersos/cm-personnages.js` (« Calcul malin », chargé par
-  `index.html` avant l'application). Cimo présente la cabane la première fois ; à la fin, l'enfant
-  choisit son personnage parmi 6 (renard, panda, hibou, grenouille, chat, lapin).
+  `index.html` avant l'application). Cimo présente le jeu la première fois, sur l'accueil ; à la fin,
+  l'enfant choisit son personnage parmi 6 (renard, panda, hibou, grenouille, chat, lapin) et reçoit
+  un coffre avec un tapis rond (la cabane est vide au départ).
+- **Limite du jour** : réglage de l'adulte (nouveaux niveaux par jour et par chemin : 3, 4, 5 ou sans
+  limite, « sans limite » par défaut), rangé dans `grammaire-ce1:profils` (`limite`).
 - **Galerie** : les cabanes des autres profils du même iPad ; on peut y laisser un cœur ou une étoile.
 
 ## La sauvegarde
@@ -270,7 +277,7 @@ Tout est dans le stockage local de Safari (`localStorage`), sur l'iPad :
 | `grammaire-ce1` | progression de l'élève 1 (la sauvegarde d'avant les profils devient la sienne) |
 | `grammaire-ce1:p2` … `:p4` | progression des élèves 2 à 4 (même format, `VERSION` 2 dans `js/store.js`) |
 | `grammaire-ce1:profils` | `{ version: 1, appareil, actif, profils: [{ id, nom, avatar }] }` (`avatar` : le personnage, `renard`, `hibou`… ; l'ancien `poussin` devient `hibou`) |
-| `grammaire-ce1:cabane`, `grammaire-ce1:p2:cabane`… | la cabane de chaque élève : billes, billes d'or, coffres ouverts, tirelire, objets posés et rangés, tenue, animaux, phrase du jour, gains de la semaine (format `v: 1`, voir `normaliser()` dans `js/tresor.js`) |
+| `grammaire-ce1:cabane`, `grammaire-ce1:p2:cabane`… | la cabane de chaque élève : billes, billes d'or, coffres débloqués et ouverts, souhait du jour, sol, objets posés et rangés, tenue, animaux, phrase du jour, gains de la semaine (format `v: 1`, voir `normaliser()` dans `js/tresor.js`) |
 
 La cabane est rangée à part : une ancienne version de l'application n'y touche pas, et « Effacer
 la progression » l'efface avec le reste. `appareil` et chaque `id` sont tirés au hasard une seule fois. Chaque progression garde

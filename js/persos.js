@@ -6,8 +6,10 @@ import { AVATARS } from './store.js';
 
 const C = () => globalThis.CMPersos;
 
-/** Les six animaux offerts : l'enfant en choisit un à la fin du tutoriel de Cimo. */
+/** Les six animaux de départ : l'enfant en choisit un, offert, à la fin du tutoriel de Cimo ;
+ *  les cinq autres s'achètent ensuite à la boutique (PRIX_DEPART billes d'or). */
 export const DEPART = ['renard', 'panda', 'hibou', 'grenouille', 'chat', 'lapin'];
+export const PRIX_DEPART = 6;
 
 /** Les autres animaux, en billes d'or. */
 export const PRIX_ANIMAL = {

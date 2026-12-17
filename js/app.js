@@ -17,15 +17,20 @@ import { lectureSuivie } from './lecture.js';
 import { construireAtelier, colorierAtelier } from './atelier.js';
 import { ouvrirReglages } from './reglages.js';
 import { COURS } from './cours.js';
-import { routeCabane, infoCabane } from './cabane.js';
+import { routeCabane, infoCabane, tutoriel, bourse, montrerAnnonces, MINI, COCHE } from './cabane.js';
+import * as T from './tresor.js';
 import { noterJour, tenue, cabaneDe } from './tresor.js';
-import { dessinPerso } from './persos.js';
+import { dessinPerso, persoVivant } from './persos.js';
 import { decor, nuage, bordDuChemin } from './decor.js';
 
 const app = document.getElementById('app');
 document.body.prepend(decor());
 // « il faut… » reste sur une seule ligne : espaces insécables entre les guillemets.
 const nbsp = (s) => String(s).replace(/«[^»\n]{1,16}»/g, (m) => m.replace(/ /g, '\u00a0')).replace(/\s+([?!:;»→])/g, ' $1').replace(/«\s+/g, '« ').replace(/\s+…/g, ' …');
+
+/** L'étoile dorée du jeu, suivie d'un nombre (« 12 étoiles » pour la voix). */
+const etoile = () => h('span', { class: 'etoile oui', 'aria-hidden': 'true' }, '★');
+const nbEtoiles = (n) => [etoile(), ` ${n}`];
 
 // ---------------------------------------------------------------------------
 // Navigation
@@ -108,32 +113,98 @@ function ecranQuiJoue() {
     class: `profil theme-${p.theme}`, type: 'button',
     'aria-label': `${p.nom}, ${p.etoiles} étoile${p.etoiles > 1 ? 's' : ''}`,
     onclick: () => { store.choisir(p.numero); sonner('ok'); route(); },
-  }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, persoDe(p)), h('span', { class: 'profil-nom' }, p.nom), h('span', { class: 'profil-etoiles' }, `★ ${p.etoiles}`));
+  }, h('span', { class: 'profil-animal', 'aria-hidden': 'true' }, persoDe(p)), h('span', { class: 'profil-nom' }, p.nom), h('span', { class: 'profil-etoiles' }, nbEtoiles(p.etoiles)));
   montrer('Qui joue ?', 'quijoue',
     h('header', { class: 'barre' }, h('span', { class: 'rond-vide' }), h('span'), ouvrirReglages.bouton(() => aller('#/'))),
-    h('div', { class: 'titre-jeu' }, mascot('happy'), h('h1', null, 'Qui joue ?')),
+    h('div', { class: 'titre-jeu' }, h('h1', null, 'Qui joue ?')),
     h('nav', { class: 'profils', 'aria-label': 'Choisis ton nom' }, store.listeProfils().map(bulle)));
 }
 
+/** La bulle du joueur, en haut à gauche : son personnage et son prénom (toucher = changer d'élève). */
 function boutonProfil() {
   const p = store.profil;
-  return h('button', { class: `rond profil-rond theme-${p.theme}`, type: 'button', 'aria-label': `Changer d’élève (c’est ${p.nom})`, onclick: () => { store.changer(); aller('#/'); } },
-    persoDe(p));
+  return h('button', { class: `joueur theme-${p.theme}`, type: 'button', 'aria-label': `Changer d’élève (c’est ${p.nom})`, onclick: () => { store.changer(); aller('#/'); } },
+    h('span', { class: 'rond profil-rond' }, persoDe(p)), h('span', { class: 'joueur-nom' }, p.nom));
 }
 
 /** Le personnage d'un profil, habillé comme dans sa cabane. */
 export const persoDe = (p) => dessinPerso(p.avatar, tenue(p.avatar, cabaneDe(p.numero)), { vue: 'tete' });
 
+/** Le personnage du joueur, à la place de l'ancienne mascotte (humeur : 'happy' | 'joy' | 'think'). */
+function compagnon(humeur = 'happy', cls = '') {
+  const el = h('span', { class: `mascot compagnon ${cls}`.trim(), 'aria-hidden': 'true' });
+  humeurDe(el, humeur);
+  return el;
+}
+function humeurDe(el, humeur) {
+  if (el.dataset.mood === humeur) return;
+  el.dataset.mood = humeur;
+  const p = store.profil;
+  el.replaceChildren(dessinPerso(p.avatar, tenue(p.avatar, cabaneDe(p.numero)), { vue: 'tete', mood: humeur === 'joy' ? 'g' : 'n' }));
+}
+
+/** Le bouton « Phrase du jour », en haut à droite de l'accueil. */
+function boutonPhrase() {
+  const faite = T.phraseFaiteAujourdhui();
+  return h('button', { class: `bouton phrase-jour ${faite ? 'clair' : 'vert'}`, type: 'button', 'aria-label': faite ? 'Ma phrase du jour, déjà écrite' : 'Phrase du jour : 10 billes', onclick: () => aller('#/cabane/phrase') },
+    faite ? 'Ma phrase ✓' : ['Phrase du jour ', h('span', { class: 'gain-mini' }, '+10 ', h('span', { class: 'bille', 'aria-hidden': 'true' }))]);
+}
+
+/** Le tableau de bord : le titre, le personnage, les coffres du jour et son souhait. */
+const TOUS_DEBLOQUES = 'Tu as débloqué tous tes coffres pour aujourd’hui\u00a0! Tu peux continuer à t’entraîner.';
+function tableauDeBord() {
+  const p = store.profil;
+  const n = T.coffresAOuvrir();
+  const tous = T.tousDebloques();
+  const debloques = T.debloquesAujourdhui();
+  const avant = T.etoilesAvantCoffre();
+  const fait = T.ETOILES_PAR_COFFRE - avant;
+  const perso = h('div', { class: 'bord-perso' });
+  const ctl = persoVivant(perso, p.avatar, T.tenue(), { mood: n || tous ? 'g' : 'n' });
+  ctl?.play?.('wave');
+  quitter(() => ctl?.destroy?.());
+  const L = store.limite;
+  const sh = T.souhait(), chSouhait = CHEMINS.find((c) => c.id === sh.chemin);
+  return h('aside', { class: 'bord' },
+    h('h1', { class: 'bord-titre', 'aria-label': 'Grammaire CE1' }, 'Grammaire', h('small', null, 'CE1')),
+    perso,
+    // les 3 coffres du jour sont débloqués : le personnage le dit (les étoiles ne se gardent pas pour demain)
+    tous ? h('p', { class: 'bord-coffre bord-bulle', role: 'status' }, TOUS_DEBLOQUES)
+      : h('div', { class: 'bord-coffre' },
+        h('div', { class: 'jauge-texte' }, h('span', null, 'Prochain coffre'), h('b', null, `${fait} / ${T.ETOILES_PAR_COFFRE} `, etoile())),
+        h('div', { class: 'jauge', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': T.ETOILES_PAR_COFFRE, 'aria-valuenow': fait, 'aria-label': 'Étoiles gagnées aujourd’hui pour le prochain coffre' },
+          h('span', { style: `width:${(fait / T.ETOILES_PAR_COFFRE) * 100}%` }))),
+    n || !tous ? h('button', { class: 'bouton rose bord-bouton', type: 'button', disabled: !n, onclick: () => aller('#/cabane/coffres') },
+      n ? ['Ouvrir mes coffres', h('span', { class: 'pastille' }, n)] : `Encore ${avant} étoile${avant > 1 ? 's' : ''}`) : '',
+    h('div', { class: 'bord-jour' },
+      // coffres du jour : coche verte = débloqué aujourd'hui ; bulle vide = pas encore
+      h('span', { class: 'bord-ligne' }, 'Coffres du jour ', h('span', { class: 'points-jour', role: 'img', 'aria-label': `${debloques} débloqué${debloques > 1 ? 's' : ''} sur ${T.COFFRES_PAR_JOUR}` },
+        Array.from({ length: T.COFFRES_PAR_JOUR }, (_, i) => h('span', { class: `point-jour ${i < debloques ? 'fait' : ''}`, html: i < debloques ? COCHE : '' })))),
+      // le souhait du personnage : le chemin le moins joué ; +10 billes au premier niveau réussi
+      h('button', { class: 'bord-ligne souhait', type: 'button', onclick: () => aller(`#/${sh.chemin}/chemin`),
+        'aria-label': sh.fait ? `Souhait de ${p.nom} réalisé : ${chSouhait.nom}` : `Souhait de ${p.nom} : un niveau de ${chSouhait.nom}, 10 billes` },
+      'Mon souhait ', h('span', { class: `mini-chemin theme-${chSouhait.cat}` }, chSouhait.nom),
+      sh.fait ? h('span', { class: 'point-jour fait', html: COCHE }) : h('span', { class: 'gain-mini' }, `+${T.BILLES_SOUHAIT} `, h('span', { class: 'bille', 'aria-hidden': 'true' }))),
+      L ? h('span', { class: 'bord-ligne niveaux-jour' }, 'Nouveaux niveaux ', h('span', { class: 'mini-chemins' }, CHEMINS.map((c) => h('span', { class: `mini-chemin theme-${c.cat}`, 'aria-label': `${c.nom} : ${store.nouveauxDuJour(c.id)} sur ${L}` }, `${Math.min(store.nouveauxDuJour(c.id), L)}/${L}`)))) : ''));
+}
+
 function ecranAccueil() {
+  T.recolter(); // une porte franchie : 1 bille d'or (annoncée ci-dessous)
   const crayon = (cat, nom, hash, info, dit) => h('button', { class: `menu theme-${cat}`, type: 'button', 'aria-label': dit, onclick: () => aller(hash) },
     h('span', { class: 'menu-nom' }, nom), h('span', { class: 'menu-info' }, info));
+  const info = infoCabane();
   montrer('Accueil', 'accueil',
-    h('header', { class: 'barre' }, h('span', { class: 'rangee-rond' }, boutonSon(), boutonProfil()), h('span'), ouvrirReglages.bouton(() => aller('#/'))),
-    h('div', { class: 'titre-jeu' }, mascot('happy'), h('h1', { 'aria-label': 'Grammaire CE1' }, 'Grammaire', h('small', null, 'CE1'))),
-    h('nav', { class: 'menus', 'aria-label': 'Choisis un chemin' },
-      CHEMINS.map((c) => crayon(c.cat, c.nom, `#/${c.id}`, `★ ${store.total(c.id)}`, `${c.nom}, ${store.total(c.id)} étoiles`)),
-      crayon('A', 'La Cabane', '#/cabane', infoCabane(), `La Cabane, ${infoCabane().replace('★', 'étoiles')}`)));
-  if (store.message === 'nouveau') {
+    h('header', { class: 'barre' },
+      h('span', { class: 'rangee-rond' }, boutonSon(), boutonProfil()),
+      h('span', { class: 'rangee-rond' }, boutonPhrase(), bourse(), ouvrirReglages.bouton(() => aller('#/')))),
+    h('div', { class: 'accueil-corps' },
+      h('nav', { class: 'menus', 'aria-label': 'Choisis un chemin' },
+        CHEMINS.map((c) => crayon(c.cat, c.nom, `#/${c.id}`, nbEtoiles(store.total(c.id)), `${c.nom}, ${store.total(c.id)} étoiles`)),
+        crayon('A', 'La Cabane', '#/cabane', info, `La Cabane${info ? `, ${info}` : ''}`)),
+      tableauDeBord()));
+  if (!T.cabane().tuto) tutoriel({ aller, redessiner: () => { if (!location.hash.startsWith('#/cabane')) route(); } });
+  else if (store.message !== 'nouveau') montrerAnnonces();
+  else {
     openOverlay((fermer) => h('div', { class: 'fenetre', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Le jeu a changé' },
       h('h2', null, 'Le jeu a changé !'),
       h('p', null, 'Il y a maintenant des chemins de niveaux. Les étoiles repartent à zéro.'),
@@ -159,7 +230,7 @@ function ecranCours(chemin) {
     h('header', { class: 'barre' }, boutonIcone('retour', "Retour à l'accueil", () => aller('#/')), h('span'), h('span')),
     h('main', { class: 'carte-lecon', 'data-ajuste': 27 },
       h('div', { class: 'lecon-tete' },
-        mascot('happy', 'petite'),
+        compagnon('happy', 'petite'),
         h('h1', null, h('span', { class: 'souligne' }, L.titre)),
         voiceButton(() => withTitle(L.titre, [...L.points, `Exemple : ${L.exemples.join(' ')}`, L.astuce]), undefined, L.audio, suivre)),
       h('ul', { class: 'lecon-points' }, points),
@@ -206,15 +277,16 @@ function ecranCarte(chemin) {
       type: 'button', style: `left:${x(n)}px;top:${y(n)}px`, disabled: !ouvert,
       'aria-label': `Niveau ${n}${v.defi ? ', grande épreuve' : v.melange ? ', mélange' : ''}${e ? `, ${e} étoile${e > 1 ? 's' : ''}` : ouvert ? '' : ', fermé'}`,
       onclick: () => aller(`#/${id}/${n}`),
-    }, h('span', { class: 'niveau-num' }, n), e ? rangEtoiles(e) : null);
+    }, h('span', { class: 'niveau-num' }, n), e ? rangEtoiles(e) : null,
+      !ouvert && n === finis + 1 && store.limiteAtteinte(id) ? h('span', { class: 'demain' }, 'Demain') : null);
   };
   const portes = [];
   for (let p = 1; p <= palier + 1; p++) {
     const reste = store.manquePalier(id, p);
     portes.push(h('div', { class: 'porte' + (reste ? '' : ' ouverte'), style: `top:${(y(p * PALIER) + (p <= palier ? y(p * PALIER + 1) : y(p * PALIER) - PAS - PORTE)) / 2}px` },
-      nuage('seuil'), h('span', { class: 'porte-texte' }, reste ? [icone('cadenas'), `Encore ${reste} ★`] : `Palier ${p + 1}`)));
+      nuage('seuil'), h('span', { class: 'porte-texte' }, reste ? [icone('cadenas'), `Encore ${reste} `, etoile()] : `Palier ${p + 1}`)));
   }
-  const bonhomme = mascot('happy', 'bonhomme');
+  const bonhomme = h('div', { class: 'bonhomme' }, persoDe(store.profil));
   const poser = (n) => { bonhomme.style.left = `${x(n) + (x(n) > L / 2 ? -84 : 84)}px`; bonhomme.style.top = `${y(n)}px`; };
   const avant = dernierVu[id] && dernierVu[id] <= total ? dernierVu[id] : pos;
   poser(avant);
@@ -240,13 +312,15 @@ function ecranCarte(chemin) {
   let jouer = courant;
   if (!jouer) for (let n = 1; n <= finis; n++) if (!jouer || store.etoiles(id, n) < store.etoiles(id, jouer)) jouer = n;
 
+  // Assez de nouveaux niveaux aujourd'hui sur ce chemin : on peut rejouer, la suite attend demain.
+  const aDemain = store.limiteAtteinte(id) ? h('p', { class: 'a-demain', role: 'status' }, `Bravo, ${store.limite} nouveaux niveaux aujourd’hui ! La suite t’attend demain. Tu peux rejouer un niveau pour t’entraîner.`) : null;
   montrer(chemin.nom, `carte theme-${chemin.cat}`,
     h('header', { class: 'barre' },
       boutonIcone('retour', 'Retour à la leçon', () => aller(`#/${id}`)),
       h('h1', null, chemin.nom),
-      h('span', { class: 'compte', 'aria-label': `${store.total(id)} étoiles` }, `★ ${store.total(id)}`)),
+      h('span', { class: 'compte', 'aria-label': `${store.total(id)} étoiles` }, nbEtoiles(store.total(id)))),
     cadre,
-    h('footer', { class: 'pied' },
+    h('footer', { class: 'pied' }, aDemain,
       h('button', { class: 'bouton vert geant', type: 'button', onclick: () => aller(`#/${id}/${jouer}`) }, courant ? `Jouer le niveau ${courant}` : `Rejouer le niveau ${jouer}`)));
   cadre.scrollTop = y(pos) - cadre.clientHeight * 0.6;
   if (avant !== pos) requestAnimationFrame(() => requestAnimationFrame(() => poser(pos)));
@@ -282,7 +356,7 @@ function ouvrirAide(chemin, type) {
   const T = TYPES[type];
   const R = regleExemple(T, 'petite');
   openOverlay((fermer) => h('div', { class: `fenetre theme-${chemin.cat}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': `Aide : ${T.titre}` },
-    mascot('happy', 'petite'),
+    compagnon('happy', 'petite'),
     h('h2', null, T.titre),
     R.regle,
     R.exemple,
@@ -305,7 +379,7 @@ function ecranJeu(chemin, v, revision = null) {
   let jeu = null;
   let fini = false;
 
-  const bonhomme = mascot('happy', 'petite');
+  const bonhomme = compagnon('happy', 'petite');
   const texte = h('p', { class: 'consigne-texte', role: 'status', 'aria-live': 'polite' });
   const bulle = h('div', { class: 'consigne' }, bonhomme, texte);
   const points = h('div', { class: 'points', role: 'img' });
@@ -316,7 +390,7 @@ function ecranJeu(chemin, v, revision = null) {
   const dire = (genre, t) => {
     bulle.className = `consigne ${genre}`;
     texte.textContent = nbsp(t);
-    setMood(bonhomme, genre === 'bravo' ? 'joy' : genre === 'indice' ? 'think' : 'happy');
+    humeurDe(bonhomme, genre === 'bravo' ? 'joy' : genre === 'indice' ? 'think' : 'happy');
     ajuster(); // une bulle sur deux lignes laisse moins de place à la phrase
   };
   const clore = (genre, t) => {
@@ -387,18 +461,27 @@ function ecranJeu(chemin, v, revision = null) {
 function ecranFin(chemin, v, erreurs, total, ratees, revision) {
   const id = chemin.id;
   const e = etoiles(erreurs, total);
+  const avantTous = T.tousDebloques();
   if (!revision) store.gagner(id, v.n, e);
-  noterJour(); // 5 jours joués dans la semaine : 1 bille d'or (voir tresor.js)
+  // 5 jours joués dans la semaine : 1 bille d'or ; souhait du personnage : +10 billes (voir tresor.js)
+  const gainSouhait = noterJour(id, !revision && e > 0);
+  const tousMaintenant = !avantTous && T.tousDebloques();
+  const bulles = [
+    tousMaintenant ? TOUS_DEBLOQUES : '',
+    gainSouhait ? `Merci, c’était mon souhait ! +${gainSouhait} billes.` : '',
+  ].filter(Boolean);
   const m = manque(erreurs, total);
   const prochain = store.ouvert(id, v.n + 1) ? v.n + 1 : null;
   const titre = revision ? (ratees.length ? 'Tu progresses !' : 'Tout est réussi !') : v.defi ? 'Grande épreuve réussie !' : e === 3 ? 'Bravo !' : 'Niveau réussi !';
   const phrase = revision ? (ratees.length ? `Il reste ${ratees.length} question${ratees.length > 1 ? 's' : ''} à revoir.` : 'Tu as corrigé toutes tes erreurs.')
     : m ? `Encore ${m} erreur${m > 1 ? 's' : ''} de moins pour ${e + 1} étoiles.` : 'Tu as toutes les étoiles de ce niveau.';
   const reste = store.manquePalier(id, Math.floor(v.n / PALIER));
-  const bloque = !prochain && v.n % PALIER === 0 && reste ? ` Il faut encore ${reste} ★ pour ouvrir la porte.` : '';
+  const bloque = !prochain && store.limiteAtteinte(id) && !store.etoiles(id, v.n + 1) ? ` C’était ton ${store.limite}e nouveau niveau aujourd’hui : la suite t’attend demain !`
+    : !prochain && v.n % PALIER === 0 && reste ? ` Il faut encore ${reste} étoile${reste > 1 ? 's' : ''} pour ouvrir la porte.` : '';
   montrer('Fin du niveau', `fin theme-${chemin.cat}` + (v.defi ? ' fete' : ''),
     h('div', { class: 'fin-corps' },
-      mascot('joy', 'grande'),
+      h('div', { class: 'fin-perso' }, dessinPerso(store.profil.avatar, T.tenue(), { mood: 'g' })),
+      bulles.length ? h('p', { class: 'fin-bulle', role: 'status' }, bulles.map((b) => h('span', null, b))) : '',
       h('h1', null, titre),
       !revision && rangEtoiles(e, 'grosses'),
       h('p', { class: 'conseil' }, phrase + bloque)),

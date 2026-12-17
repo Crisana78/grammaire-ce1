@@ -1,7 +1,7 @@
 // Réglages, pour l'adulte : appui de 2 secondes sur l'engrenage, puis un petit calcul.
 
 import { h } from './dom.js';
-import { store, NB_PROFILS } from './store.js';
+import { store, NB_PROFILS, LIMITES } from './store.js';
 import { openOverlay, boutonIcone } from './ui.js';
 import { canVoice } from './voice.js';
 import { elementsReglages } from './suivi.js';
@@ -35,10 +35,22 @@ function panneau(apres) {
     h('div', { class: 'rangee' },
       h('button', { class: 'bouton clair', type: 'button', onclick: () => { fermer(); prenoms(apres); } }, 'Prénoms des élèves'),
       h('button', { class: 'bouton', type: 'button', 'data-autofocus': true, onclick: fermer }, 'Fermer')),
+    limiteDuJour(),
     elementsReglages(fermer),
     h('div', { class: 'reglages-bas' },
       h('button', { class: 'lien', type: 'button', onclick: () => { fermer(); credits(); } }, 'Crédits'),
       h('button', { class: 'lien', type: 'button', onclick: () => { fermer(); effacer1(apres); } }, `Effacer la progression de ${store.profil.nom}…`))));
+}
+
+/** Nouveaux niveaux par jour et par chemin : pour s'entraîner un peu chaque jour, sur toutes les notions. */
+function limiteDuJour() {
+  const choix = h('div', { class: 'rangee limite-choix', role: 'radiogroup', 'aria-label': 'Nouveaux niveaux par jour et par chemin' });
+  const dessiner = () => choix.replaceChildren(...LIMITES.map((n) => h('button', {
+    class: 'choix', type: 'button', role: 'radio', 'aria-checked': String(store.limite === n),
+    onclick: () => { store.limite = n; dessiner(); },
+  }, n ? String(n) : 'Sans limite')));
+  dessiner();
+  return h('div', { class: 'limite' }, h('p', null, 'Nouveaux niveaux par jour, dans chaque chemin (refaire un niveau reste toujours possible) :'), choix);
 }
 
 /** Le prénom de chaque élève, à côté de son animal. */

@@ -50,6 +50,13 @@ export const AVATARS = {
   dragon: { emoji: '🐲', nom: 'Dragon' },
 };
 // Le personnage de départ de chaque profil, et sa couleur (elle ne change pas avec le personnage).
+// Nouveaux niveaux par jour et par chemin (réglage de l'adulte, pour tout l'iPad ; 0 = sans limite).
+// Refaire un niveau déjà réussi reste toujours possible.
+export const LIMITES = [3, 4, 5, 0];
+const LIMITE_DEFAUT = 0; // sans limite : l'adulte la règle s'il le souhaite
+/** « 2026-12-17 », à l'heure de l'iPad. */
+const jourDe = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const ORDRE = ['renard', 'panda', 'hibou', 'grenouille'];
 const THEMES = ['V', 'S', 'C', 'J'];
 
@@ -83,7 +90,8 @@ function lireProfils() {
   });
   const actif = Number.isInteger(b.actif) && b.actif >= 1 && b.actif <= NB_PROFILS ? b.actif : 1;
   const appareil = typeof b.appareil === 'string' && /^[0-9a-z]{4,16}$/.test(b.appareil) ? b.appareil : hasard(8);
-  return { version: VERSION_PROFILS, appareil, actif, profils };
+  const limite = LIMITES.includes(b.limite) ? b.limite : LIMITE_DEFAUT;
+  return { version: VERSION_PROFILS, appareil, actif, profils, limite };
 }
 
 let meta = lireProfils();
@@ -103,6 +111,7 @@ const neuf = () => ({
   atelier: null,
   message: null,
   derniere: null, // date du dernier niveau fini (millisecondes), pour le suivi de l'enseignant
+  jour: { date: '', nouveaux: {}, etoiles: 0 }, // aujourd'hui : niveaux réussis pour la première fois ({ verbe: 2 }) et étoiles gagnées
 });
 
 /** Ramène n'importe quelle sauvegarde au format actuel, sans jamais planter. */
@@ -116,6 +125,8 @@ function migrer(brut, ancien) {
     d.atelier = typeof brut.atelier?.src === 'string' ? brut.atelier : null;
     d.message = brut.message || null;
     d.derniere = Number.isFinite(brut.derniere) ? brut.derniere : null;
+    const j = objet(brut.jour);
+    if (typeof j.date === 'string') d.jour = { date: j.date, nouveaux: Object.fromEntries(Object.entries(objet(j.nouveaux)).filter(([, n]) => Number.isInteger(n) && n > 0)), etoiles: Number.isInteger(j.etoiles) && j.etoiles > 0 ? j.etoiles : 0 };
     return d;
   }
   // Version 1 (onglets et exercices) : les niveaux n'ont plus rien à voir. On garde le son et
@@ -229,6 +240,9 @@ export const store = {
   gagner(ch, n, e) {
     const t = (data.etoiles[ch] ||= []);
     while (t.length < n) t.push(0);
+    if (data.jour.date !== jourDe()) data.jour = { date: jourDe(), nouveaux: {}, etoiles: 0 };
+    if (!t[n - 1] && e > 0) data.jour.nouveaux[ch] = (data.jour.nouveaux[ch] || 0) + 1; // un nouveau niveau réussi aujourd'hui
+    data.jour.etoiles = (data.jour.etoiles || 0) + Math.max(0, e - t[n - 1]); // les étoiles gagnées aujourd'hui (elles remplissent les coffres)
     t[n - 1] = Math.max(t[n - 1], e);
     data.derniere = Date.now();
     save();
@@ -238,9 +252,21 @@ export const store = {
     const gagnees = (data.etoiles[ch] || []).slice(0, p * PALIER).reduce((a, b) => a + (b || 0), 0);
     return Math.max(0, p * SEUIL - gagnees);
   },
+  // --- Nouveaux niveaux du jour
+  /** La limite de nouveaux niveaux par jour et par chemin (0 = sans limite). */
+  get limite() { return meta.limite; },
+  set limite(v) { if (LIMITES.includes(v)) { meta.limite = v; saveMeta(); } },
+  /** Les niveaux réussis pour la première fois aujourd'hui sur ce chemin. */
+  /** Les étoiles gagnées aujourd'hui (un niveau refait ne compte que pour les étoiles en plus). */
+  etoilesDuJour: () => (data.jour.date === jourDe() ? data.jour.etoiles || 0 : 0),
+  nouveauxDuJour: (ch) => (data.jour.date === jourDe() ? data.jour.nouveaux[ch] || 0 : 0),
+  /** Plus de nouveau niveau aujourd'hui sur ce chemin (refaire reste permis). */
+  limiteAtteinte: (ch) => meta.limite > 0 && store.nouveauxDuJour(ch) >= meta.limite,
+
   ouvert(ch, n) {
-    if (n <= 1) return n === 1;
     if (store.etoiles(ch, n)) return true; // un niveau déjà réussi reste ouvert
+    if (store.limiteAtteinte(ch)) return false; // assez de nouveaux niveaux pour aujourd'hui : à demain
+    if (n <= 1) return n === 1;
     return store.etoiles(ch, n - 1) > 0 && store.manquePalier(ch, Math.floor((n - 1) / PALIER)) === 0;
   },
   /** Le niveau à jouer maintenant (le premier ouvert sans étoile) ; null si le palier est fermé. */
